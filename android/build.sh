@@ -31,9 +31,16 @@ for artifact in org/nanohttpd/nanohttpd/2.3.1/nanohttpd-2.3.1.jar \
         curl -fsSL "https://repo.maven.apache.org/maven2/$artifact" -o "$jar"
     fi
 done
-javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java ExtensionDownload.java ExtensionRelease.java
+javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java ExtensionDownload.java ReleaseAsset.java AppUpdater.java
 "$tools/d8" --min-api 28 --lib "$platform" --output build build/*.jar build/classes/local/chrome2fire/*.class
-"$tools/aapt" package -f -A build/assets -M AndroidManifest.xml -I "$platform" -F build/unsigned.apk
+version="${CHROME2FIRE_VERSION:-$(node -p 'require("../extension/manifest.json").version')}"
+[[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || exit 1
+major=${BASH_REMATCH[1]}
+minor=${BASH_REMATCH[2]}
+patch=${BASH_REMATCH[3]}
+[[ "$major" -le 2099 && "$minor" -le 999 && "$patch" -le 999 ]] || exit 1
+version_code=$((10#$major * 1000000 + 10#$minor * 1000 + 10#$patch))
+"$tools/aapt" package -f --version-code "$version_code" --version-name "$version" -A build/assets -M AndroidManifest.xml -I "$platform" -F build/unsigned.apk
 (cd build && zip -q unsigned.apk classes.dex lib/armeabi-v7a/*.so)
 "$tools/zipalign" -f 4 build/unsigned.apk build/aligned.apk
 "$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out build/Chrome2Fire.apk build/aligned.apk

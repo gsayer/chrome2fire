@@ -9,15 +9,15 @@ import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-final class ExtensionRelease {
+final class ReleaseAsset {
     private static final String REPO = "gsayer/chrome2fire";
-    private static final int LIMIT = 8 * 1024 * 1024;
+    private static final int LIMIT = 32 * 1024 * 1024;
     final String filename;
     final String digest;
     final String url;
     final int size;
 
-    private ExtensionRelease(String tag, JSONObject asset) throws Exception {
+    private ReleaseAsset(String tag, JSONObject asset) throws Exception {
         filename = asset.getString("name");
         digest = asset.getString("digest");
         size = asset.getInt("size");
@@ -28,19 +28,33 @@ final class ExtensionRelease {
         }
     }
 
-    static ExtensionRelease latest() throws Exception {
+    static JSONObject latest() throws Exception {
         byte[] response = read("https://api.github.com/repos/" + REPO + "/releases/latest", 1024 * 1024);
         JSONObject release = new JSONObject(new String(response, "UTF-8"));
         String tag = release.getString("tag_name");
         if (!tag.matches("v[0-9]+\\.[0-9]+\\.[0-9]+")) throw new IOException("Version invalide");
-        String expected = "Chrome2Fire-" + tag.substring(1) + ".zip";
+        return release;
+    }
+
+    static int versionCode(JSONObject release) throws Exception {
+        String[] parts = release.getString("tag_name").substring(1).split("\\.");
+        int major = Integer.parseInt(parts[0]);
+        int minor = Integer.parseInt(parts[1]);
+        int patch = Integer.parseInt(parts[2]);
+        if (major > 2099 || minor > 999 || patch > 999) throw new IOException("Version invalide");
+        return major * 1000000 + minor * 1000 + patch;
+    }
+
+    static ReleaseAsset find(JSONObject release, String suffix) throws Exception {
+        String tag = release.getString("tag_name");
+        String expected = "Chrome2Fire-" + tag.substring(1) + suffix;
         JSONArray assets = release.getJSONArray("assets");
         for (int i = 0; i < assets.length(); i++) {
             JSONObject asset = assets.getJSONObject(i);
             if (expected.equals(asset.optString("name")) && "uploaded".equals(asset.optString("state")))
-                return new ExtensionRelease(tag, asset);
+                return new ReleaseAsset(tag, asset);
         }
-        throw new IOException("ZIP absent de la version publiée");
+        return null;
     }
 
     byte[] download() throws Exception {

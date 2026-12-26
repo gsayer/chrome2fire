@@ -25,6 +25,12 @@ Télécharge la nouvelle archive, remplace le contenu du dossier `extension` au 
 
 Pour publier une version, augmente `version` dans `extension/manifest.json`, puis valide et pousse le commit. Exécute `bash scripts/package-extension.sh` pour archiver l’extension du commit courant. Publie le ZIP `Chrome2Fire-X.Y.Z.zip` dans une version GitHub stable portant le tag `vX.Y.Z`. Un simple commit sur `main` ne déclenche pas la distribution.
 
+## Mises à jour de la Fire Stick
+
+Chrome2Fire vérifie la même publication GitHub pour l’application Android. Si la version est plus récente, l’APK est téléchargé et vérifié. Sur l’écran d’accueil de Chrome2Fire, sélectionne **Installer Chrome2Fire** et confirme dans Fire OS. La première installation peut demander d’autoriser cette source. L’application conserve son association avec Chrome.
+
+Pour publier une mise à jour Android, compile avec `bash android/build.sh` après le commit de version. Ajoute `android/build/Chrome2Fire.apk` à la publication GitHub sous le nom `Chrome2Fire-X.Y.Z.apk`, avec le même numéro que le ZIP et le tag. Utilise toujours le même certificat de signature que l’application installée. Les clés restent locales.
+
 ## Serveur Mac facultatif et compilation Android
 
 Le lanceur `Chrome2Fire.command` reste disponible pour la page Web de diffusion via ADB. L’extension utilise directement la clé sur le port TCP 8789. La signalisation et l’association sont transmises en clair sur le réseau local.

@@ -26,6 +26,7 @@ public final class Receiver extends Activity {
     private Socket connection;
     private LocalServer local;
     private ExtensionDownload download;
+    private AppUpdater updater;
     private String address;
     private static final String TAG = "Chrome2Fire";
 
@@ -51,6 +52,7 @@ public final class Receiver extends Activity {
         status.setTextSize(26);
         status.setGravity(Gravity.CENTER);
         root.addView(status);
+        updater = new AppUpdater(this, root);
         setContentView(root);
         connect();
     }
@@ -63,6 +65,7 @@ public final class Receiver extends Activity {
 
     @Override protected void onDestroy() {
         disconnect();
+        updater.destroy();
         signaling.shutdown();
         video.release();
         factory.dispose();
@@ -105,6 +108,7 @@ public final class Receiver extends Activity {
     }
 
     private void connect() {
+        updater.setIdle(false);
         disconnect();
         String host = getIntent().getStringExtra("host");
         String token = getIntent().getStringExtra("token");
@@ -116,7 +120,7 @@ public final class Receiver extends Activity {
                         if (ip instanceof Inet4Address && ip.isSiteLocalAddress()) {
                             address = ip.getHostAddress();
                             try {
-                                download = new ExtensionDownload(address, this);
+                                download = new ExtensionDownload(address, this, updater);
                                 download.start();
                                 download.startUpdates();
                             } catch (IOException error) {
@@ -186,6 +190,7 @@ public final class Receiver extends Activity {
         runOnUiThread(() -> {
             if (local != server) return;
             stop();
+            updater.setIdle(true);
             String install = download == null ? "" :
                 "\n\nInstaller l’extension sur un autre Mac\nhttp://" + address + ":8790";
             status.setText("Chrome2Fire\n\nOuvre l’extension Chrome2Fire\n" +
@@ -195,7 +200,10 @@ public final class Receiver extends Activity {
 
     void connected(LocalServer server) {
         runOnUiThread(() -> {
-            if (local == server) stop();
+            if (local == server) {
+                updater.setIdle(false);
+                stop();
+            }
         });
     }
 

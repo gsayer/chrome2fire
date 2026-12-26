@@ -19,14 +19,16 @@ import java.util.concurrent.TimeUnit;
 final class ExtensionDownload extends NanoHTTPD {
     private static final String TAG = "Chrome2Fire";
     private final AtomicFile cache;
+    private final AppUpdater updater;
     private final ScheduledExecutorService updates = Executors.newSingleThreadScheduledExecutor();
     private String filename;
     private byte[] archive;
     private long checkedAt;
     private boolean online;
 
-    ExtensionDownload(String address, Context context) throws IOException {
+    ExtensionDownload(String address, Context context, AppUpdater updater) throws IOException {
         super(address, 8790);
+        this.updater = updater;
         cache = new AtomicFile(new File(context.getFilesDir(), "extension.cache"));
         String[] files = context.getAssets().list("extension");
         if (files == null || files.length != 1) throw new IOException("Archive manquante");
@@ -61,7 +63,10 @@ final class ExtensionDownload extends NanoHTTPD {
     private synchronized void refresh() {
         if (checkedAt != 0 && SystemClock.elapsedRealtime() - checkedAt < 60000) return;
         try {
-            ExtensionRelease latest = ExtensionRelease.latest();
+            org.json.JSONObject release = ReleaseAsset.latest();
+            updater.check(release);
+            ReleaseAsset latest = ReleaseAsset.find(release, ".zip");
+            if (latest == null) throw new IOException("ZIP absent de la version publiée");
             if (!latest.matches(archive)) {
                 byte[] data = latest.download();
                 FileOutputStream file = cache.startWrite();
