@@ -31,11 +31,6 @@ button{background:#ff9865;color:#21150e;cursor:pointer}
 <p>Choisis l’onglet de la vidéo et active le partage audio. Pour voir uniquement la vidéo, passe le lecteur en plein écran.</p>
 <button id="cast">Caster l’onglet</button>
 <label><input id="fullHD" type="checkbox" style="width:auto"> 1080p (720p par défaut)</label>
-<form id="direct">
-<p>Pour lire un fichier MP4 directement sur la clé, colle son adresse HTTPS.</p>
-<input type="url" aria-label="Adresse de la vidéo" style="width:60%;letter-spacing:normal" required placeholder="https://…">
-<button>Caster la vidéo</button>
-</form>
 </div>
 </section>
 <p id="status" role="status">Connexion en cours…</p>
@@ -48,7 +43,7 @@ fullHD.checked = localStorage.getItem('fullHD') === 'true'
 fullHD.onchange = () => localStorage.setItem('fullHD', String(fullHD.checked))
 const statusText = text => $('#status').textContent = text
 const ws = new WebSocket('ws://' + location.host)
-let stream, peer, direct = false, paired = false
+let stream, peer, paired = false
 function connect() {
   if (ws.readyState !== 1) return
   statusText('Ouverture de Chrome2Fire sur la télé…')
@@ -58,25 +53,14 @@ $('#connect').onclick = connect
 function stop() {
   if (stream) stream.getTracks().forEach(track => track.stop())
   stream = null
-  direct = false
   peer?.close()
   peer = null
   if (paired && ws.readyState === 1) ws.send('stop')
   $('#cast').textContent = 'Caster l’onglet'
   statusText('Diffusion arrêtée.')
 }
-$('#direct').onsubmit = event => {
-  event.preventDefault()
-  const url = $('#direct input').value
-  if (!/^https:\/\/[^?#]+\.mp4(?:[?#]|$)/i.test(url)) return statusText('Utilise un lien HTTPS vers un fichier MP4.')
-  stop()
-  direct = true
-  ws.send('video ' + url)
-  $('#cast').textContent = 'Arrêter la diffusion'
-  statusText('Chargement de la vidéo…')
-}
 $('#cast').onclick = async () => {
-  if (stream || direct) return stop()
+  if (stream) return stop()
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({
       video:{displaySurface:'browser', width:{max:1920}, height:{max:1080}, frameRate:{max:30}},
@@ -113,11 +97,6 @@ ws.onmessage = ({data}) => {
   if (data.startsWith('v=0')) {
     if (peer) acceptAnswer(peer, data).catch(fail)
     return
-  }
-  if (data === 'playing') return statusText('Lecture directe sur la TV.')
-  if (data === 'ended' || data === 'unavailable') {
-    stop()
-    return statusText(data === 'ended' ? 'Vidéo terminée.' : 'Vidéo inaccessible. Essaie le mode onglet.')
   }
   paired = data === 'paired'
   $('#setup').hidden = paired

@@ -3,7 +3,6 @@ package local.chrome2fire;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
-import android.media.MediaPlayer;
 import org.webrtc.*;
 import java.util.Collections;
 import java.util.function.Consumer;
@@ -20,8 +19,6 @@ public final class Receiver extends Activity {
     private EglBase egl;
     private PeerConnectionFactory factory;
     private Session session;
-    private MediaPlayer player;
-    private SurfaceView movie;
     private TextView status;
     private PairingView pairing;
     private Socket connection;
@@ -45,9 +42,6 @@ public final class Receiver extends Activity {
         video.init(egl.getEglBaseContext(), null);
         video.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT);
         root.addView(video);
-        movie = new SurfaceView(this);
-        root.addView(movie);
-        movie.setVisibility(View.INVISIBLE);
         status = new TextView(this);
         status.setTextColor(Color.WHITE);
         status.setTextSize(26);
@@ -97,17 +91,11 @@ public final class Receiver extends Activity {
     }
 
     private void stop() {
-        if (player != null) {
-            player.release();
-            player = null;
-        }
         if (session != null) {
             session.peer.dispose();
             session = null;
         }
         video.clearImage();
-        movie.setVisibility(View.INVISIBLE);
-        video.setVisibility(View.VISIBLE);
         status.setText("Chrome2Fire\nChoisis un onglet sur ton Mac.");
     }
 
@@ -227,56 +215,13 @@ public final class Receiver extends Activity {
                 session.peer.addIceCandidate(new IceCandidate("0", 0, message.substring(4)));
                 return;
             }
-            stop();
-            if (message.startsWith("video ")) playVideo(message.substring(6), output);
-            else if (message.startsWith("v=0")) session = new Session(message, output);
+            if (message.equals("stop")) {
+                stop();
+            } else if (message.startsWith("v=0")) {
+                stop();
+                session = new Session(message, output);
+            }
         });
-    }
-
-    private void playVideo(String url, Consumer<String> output) {
-        if (!url.startsWith("https://")) return;
-        status.setText("Chargement de la vidéo…");
-        video.setVisibility(View.INVISIBLE);
-        movie.setVisibility(View.VISIBLE);
-        player = new MediaPlayer();
-        player.setOnPreparedListener(mp -> {
-            status.setText("");
-            mp.start();
-            output.accept("playing");
-        });
-        player.setOnCompletionListener(mp -> {
-            stop();
-            output.accept("ended");
-        });
-        player.setOnErrorListener((mp, code, extra) -> {
-            stop();
-            output.accept("unavailable");
-            return true;
-        });
-        try {
-            player.setDataSource(url);
-            player.setOnVideoSizeChangedListener((mp, width, height) -> {
-                if (width <= 0 || height <= 0) return;
-                View parent = (View) movie.getParent();
-                float scale = Math.min((float) parent.getWidth() / width, (float) parent.getHeight() / height);
-                movie.setLayoutParams(new FrameLayout.LayoutParams(
-                    Math.round(width * scale), Math.round(height * scale), Gravity.CENTER));
-            });
-            movie.getHolder().addCallback(new SurfaceHolder.Callback() {
-                public void surfaceCreated(SurfaceHolder holder) {
-                    if (player != null) player.setDisplay(holder);
-                }
-                public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {}
-                public void surfaceDestroyed(SurfaceHolder holder) {
-                    holder.removeCallback(this);
-                }
-            });
-            player.prepareAsync();
-        } catch (IOException | RuntimeException e) {
-            Log.e(TAG, "Lecture directe", e);
-            stop();
-            output.accept("unavailable");
-        }
     }
 
     private final class Session implements PeerConnection.Observer, SdpObserver {

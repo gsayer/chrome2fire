@@ -109,7 +109,7 @@ chrome.tabs.query({active:true, currentWindow:true}).then(([tab]) => {
     bookmark.onclick = () => toggleFavorite(current)
   } else {
     $('title').textContent = 'Ouvre une page web dans Chrome'
-    $('tab').disabled = $('video').disabled = true
+    $('tab').disabled = true
   }
   renderFavorites()
 })
@@ -127,7 +127,7 @@ chrome.runtime.sendMessage({target:'status'}).then(message => {
 chrome.runtime.onMessage.addListener(message => {
   if (message.status) show(message.status, message.casting)
 })
-for (const id of ['tab', 'video', 'stop']) {
+for (const id of ['tab', 'stop']) {
   $(id).onclick = async () => {
     if (id !== 'stop') {
       address.onchange()

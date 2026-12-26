@@ -11,13 +11,12 @@ function stop() {
   peer?.close()
   ws?.close()
 }
-async function start({streamId, url}) {
+async function start({streamId}) {
   const fullHD = localStorage.getItem('fullHD') === 'true'
-  if (streamId) {
-    const source = {mandatory:{chromeMediaSource:'tab', chromeMediaSourceId:streamId}}
-    stream = await navigator.mediaDevices.getUserMedia({video:source, audio:source})
-    stream.getVideoTracks()[0].onended = stop
-  }
+  if (!streamId) throw Error('Sélectionne un onglet à partager.')
+  const source = {mandatory:{chromeMediaSource:'tab', chromeMediaSourceId:streamId}}
+  stream = await navigator.mediaDevices.getUserMedia({video:source, audio:source})
+  stream.getVideoTracks()[0].onended = stop
   const address = localStorage.getItem('address')
   const credential = localStorage.getItem('code') || localStorage.getItem('key')
   localStorage.removeItem('code')
@@ -47,16 +46,11 @@ async function start({streamId, url}) {
       localStorage.setItem('key', data.slice(4))
       failure = 'Connexion interrompue.'
       update('Fire TV connectée.')
-      if (url) ws.send('video ' + url)
-      else peer = await shareTab(stream, ws, update, stop, fullHD)
+      peer = await shareTab(stream, ws, update, stop, fullHD)
     } else if (data.startsWith('ice ')) {
       if (peer) await peer.addIceCandidate({candidate:data.slice(4), sdpMLineIndex:0})
     } else if (data.startsWith('v=0')) {
       await acceptAnswer(peer, data)
-    } else if (data === 'playing') update('Lecture sur la TV.')
-    else if (data === 'ended' || data === 'unavailable') {
-      failure = data === 'ended' ? 'Vidéo terminée.' : 'Vidéo inaccessible. Essaie le mode onglet.'
-      ws.close()
     } else if (data === 'failed' || data === 'lost') ws.close()
   }
 }

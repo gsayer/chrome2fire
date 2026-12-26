@@ -41,10 +41,8 @@ main { padding: 16px 18px 18px }
 small { color: var(--dim); margin-top: 3px; font-size: 12px }
 #bookmark { width: 42px; height: 42px; font-size: 27px; color: var(--pink); line-height: 1 }
 #bookmark[aria-pressed=true] { background: #3c2532 }
-.primary, .secondary { width: 100%; min-height: 44px; margin-bottom: 9px }
-.primary { background: var(--pink); color: var(--ink) }
+.primary { width: 100%; min-height: 44px; margin-bottom: 9px;  background: var(--pink); color: var(--ink) }
 .primary:hover { background: #ffaec2 }
-.secondary { background: #302c35; color: var(--text) }
 .quality { justify-content: space-between; margin-top: 6px; color: var(--dim); font-size: 13px }
 select, input { padding: 8px 10px; color: var(--text); border: 1px solid #514a57; background: #242128 }
 select { padding-right: 6px }

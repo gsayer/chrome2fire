@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Chrome2Fire",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2GWTcteJ/104cRez3ueX7ixpFctCmeTRErJllTrQKB8vZzFPpHOctqUDj0N+YEsd2gIuJiSVqltomgwIafoyRNXzZJWKzYZDJSNuyGV5udR8wexNAzLPXKNKOkcLB7h0vS/TlhrRtXM9cVVJPE3CI5RJZ/Kbpz9igeb8VzTh6MksVCoFKe77UN0ze57zvwFEwgBIFgSNusy1acxRnYdQQ85OgnvWObkDfxe+ypXkkR10Ag4XgXtjGEgqL3T6ctZAcvEPWWspBXYrlTubChKjRx35iAjD55juyazhOZQ63SVwKZ6rFRSkE8BrSA+h+cVrB0MA5SgKijuR8lh7x7soGQIDAQAB",
-  "permissions": ["activeTab", "scripting", "tabCapture", "offscreen", "contextMenus"],
+  "permissions": ["activeTab", "tabCapture", "offscreen", "contextMenus"],
   "background": {"service_worker": "worker.js"},
   "icons": {
     "16": "icons/lips-16.png",
