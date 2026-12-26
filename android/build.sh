@@ -32,7 +32,7 @@ for artifact in org/nanohttpd/nanohttpd/2.3.1/nanohttpd-2.3.1.jar \
         curl -fsSL "https://repo.maven.apache.org/maven2/$artifact" -o "$jar"
     fi
 done
-javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java ExtensionDownload.java ReleaseAsset.java AppUpdater.java PairingView.java
+javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java WakeService.java ExtensionDownload.java ReleaseAsset.java AppUpdater.java PairingView.java
 "$tools/d8" --min-api 28 --lib "$platform" --output build build/*.jar build/classes/local/chrome2fire/*.class
 version="${CHROME2FIRE_VERSION:-$(node -p 'require("../extension/manifest.json").version')}"
 [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || exit 1

@@ -1,62 +1,122 @@
-let stream, peer, ws
-let currentStatus = ''
+let stream, peer, ws, timer, launch
+let current = {}
 let casting = false
-function update(status) {
-  currentStatus = status
-  chrome.runtime.sendMessage({status, casting}).catch(() => {})
+let connected = false
+
+function update(status, error = false) {
+  current = {status, casting, connected, error}
+  chrome.runtime.sendMessage(current).catch(() => {})
 }
-function stop() {
-  casting = false
-  stream?.getTracks().forEach(track => track.stop())
+
+function disconnect() {
+  clearTimeout(timer)
+  connected = false
   peer?.close()
-  ws?.close()
+  peer = null
+  const socket = ws
+  ws = null
+  socket?.close()
 }
+
+function stop(error) {
+  casting = false
+  launch?.abort()
+  disconnect()
+  stream?.getTracks().forEach(track => track.stop())
+  update(error || 'Diffusion arrêtée.', Boolean(error))
+}
+
 async function start({streamId}) {
-  const fullHD = localStorage.getItem('fullHD') === 'true'
   if (!streamId) throw Error('Sélectionne un onglet à partager.')
-  const source = {mandatory:{chromeMediaSource:'tab', chromeMediaSourceId:streamId}}
-  stream = await navigator.mediaDevices.getUserMedia({video:source, audio:source})
-  stream.getVideoTracks()[0].onended = stop
   const address = localStorage.getItem('address')
-  const credential = localStorage.getItem('code') || localStorage.getItem('key')
+  const code = localStorage.getItem('code')
+  let credential = code || localStorage.getItem('key')
   localStorage.removeItem('code')
-  if (!address || !credential) {
-    stop()
-    throw Error('Associe ta Fire TV depuis le menu Chrome2Fire.')
-  }
+  if (!address || !credential) throw Error('Associe ta Fire TV depuis le menu Chrome2Fire.')
   if (!/^(?:192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)[0-9.]+$/.test(address)) {
-    stop()
     throw Error('Vérifie l’adresse affichée sur la télé.')
   }
+  const fullHD = localStorage.getItem('fullHD') === 'true'
+  const source = {mandatory:{chromeMediaSource:'tab', chromeMediaSourceId:streamId}}
+  stream = await navigator.mediaDevices.getUserMedia({video:source, audio:source})
+  stream.getVideoTracks()[0].onended = () => stop()
   casting = true
-  ws = new WebSocket('ws://' + address + ':8789')
-  let failure = 'Ouvre Chrome2Fire sur la télé et vérifie le Wi-Fi.'
-  ws.onopen = () => ws.send('auth ' + credential)
-  ws.onclose = () => {
-    stop()
-    update(failure)
+  update('Connexion…')
+  let canLaunch = !code
+  let deadline = 0
+
+  async function retry(socket) {
+    if (socket !== ws) return
+    disconnect()
+    if (canLaunch) {
+      canLaunch = false
+      update('Ouverture de Chrome2Fire sur la télé…')
+      launch = new AbortController()
+      await launchFireTV(address, credential, launch.signal).catch(() => false)
+      if (!casting) return
+    }
+    deadline ||= Date.now() + 12000
+    update('Reconnexion à la Fire TV…')
+    timer = setTimeout(connect, 1000)
   }
-  ws.onmessage = async ({data}) => {
-    if (data === 'pair' || data === 'locked') {
-      localStorage.removeItem('key')
-      failure = data === 'locked' ? 'Rouvre Chrome2Fire sur la télé.' : 'Vérifie le code affiché sur la télé.'
-    } else if (data === 'busy') {
-      failure = 'La Fire TV est déjà utilisée.'
-    } else if (data.startsWith('key ')) {
-      localStorage.setItem('key', data.slice(4))
-      failure = 'Connexion interrompue.'
-      update('Fire TV connectée.')
-      peer = await shareTab(stream, ws, update, stop, fullHD)
-    } else if (data.startsWith('ice ')) {
-      if (peer) await peer.addIceCandidate({candidate:data.slice(4), sdpMLineIndex:0})
-    } else if (data.startsWith('v=0')) {
-      await acceptAnswer(peer, data)
-    } else if (data === 'failed' || data === 'lost') ws.close()
+
+  function connect() {
+    if (deadline && Date.now() >= deadline) {
+      return stop('Vérifie le Wi-Fi et ouvre Chrome2Fire sur la télé, puis réessaie.')
+    }
+    const socket = ws = new WebSocket('ws://' + address + ':8789')
+    const reconnect = () => retry(socket)
+    timer = setTimeout(reconnect, deadline ? Math.min(4000, deadline - Date.now()) : 4000)
+    socket.onopen = () => {
+      canLaunch = false
+      socket.send('auth ' + credential)
+    }
+    socket.onclose = event => {
+      if (socket !== ws) return
+      if (event.reason === 'stop') stop()
+      else reconnect()
+    }
+    socket.onmessage = async ({data}) => {
+      if (socket !== ws) return
+      if (data === 'stop') return stop()
+      if (data === 'pair' || data === 'locked') {
+        localStorage.removeItem('key')
+        return stop(data === 'locked' ? 'Rouvre Chrome2Fire sur la télé.' : 'Vérifie le code affiché sur la télé.')
+      }
+      if (data === 'busy') {
+        if (deadline) return reconnect()
+        return stop('La Fire TV est déjà utilisée.')
+      }
+      try {
+        if (data.startsWith('key ')) {
+          credential = data.slice(4)
+          localStorage.setItem('key', credential)
+          update('Fire TV connectée.')
+          const connection = await shareTab(stream, socket, status => {
+            if (socket !== ws) return
+            connected = true
+            deadline = 0
+            clearTimeout(timer)
+            update(status)
+          }, reconnect, fullHD)
+          if (socket !== ws) return connection.close()
+          peer = connection
+        } else if (data.startsWith('ice ')) {
+          if (peer) await peer.addIceCandidate({candidate:data.slice(4), sdpMLineIndex:0})
+        } else if (data.startsWith('v=0')) {
+          await acceptAnswer(peer, data)
+        } else if (data === 'failed' || data === 'lost') reconnect()
+      } catch {
+        reconnect()
+      }
+    }
   }
+  connect()
 }
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.target === 'status') {
-    respond({status:currentStatus, casting})
+    respond(current)
     return
   }
   if (message.target !== 'offscreen') return

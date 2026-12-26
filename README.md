@@ -8,7 +8,13 @@ L’extension Chrome se connecte directement à l’application Android de la Fi
 2. Dans `chrome://extensions`, active le mode développeur, clique sur **Charger l’extension non empaquetée** et choisis le dossier `extension`. Garde ce dossier au même endroit.
 3. Ouvre Chrome2Fire sur la télé. Sur le Mac, ouvre l’extension 🫦 depuis l’onglet vidéo et saisis l’adresse et le code affichés sur la télé. Clique sur **Caster l’onglet**. L’association et la préférence 1080p sont mémorisées dans le profil Chrome.
 
-Pour les prochaines sessions, ouvre Chrome2Fire sur la télé et utilise l’extension. Si l’adresse de la clé change, ouvre **Fire TV** dans le menu de l’extension et saisis la nouvelle adresse et le code.
+## Diffusion au clavier et à la télécommande
+
+Après la première connexion, appuie sur **⌘⇧Y** dans Chrome pour diffuser l’onglet actif. Appuie à nouveau sur **⌘⇧Y** depuis n’importe quel onglet pour arrêter. Sur la télécommande, **Retour** arrête le partage sur le Mac et affiche l’accueil de Chrome2Fire. **Accueil** arrête aussi le partage et revient au menu Fire TV.
+
+L’icône 🫦 affiche **…** pendant la connexion, **✓** pendant la lecture et **!** en cas d’erreur. Ouvre l’extension pour voir le détail. Si le réseau se coupe, Chrome2Fire garde la capture et tente de rétablir le flux pendant 12 secondes.
+
+Après la première diffusion avec la version 1.3.0, un service Android reste actif sur la clé et redémarre avec elle. Il écoute sur le port TCP 8791 et vérifie la clé d’association avant d’ouvrir Chrome2Fire. Si Fire OS arrête le service, ouvre l’app une fois sur la télé pour le relancer. Si l’adresse de la clé change, ouvre **Fire TV** dans le menu de l’extension et saisis la nouvelle adresse et le code.
 
 - **Caster l’onglet** partage l’image et le son via WebRTC. Sélectionne l’onglet vidéo et active le partage audio. Le profil par défaut vise 720p à 30 images/s. Choisis 1080p avant de démarrer pour privilégier la netteté. La résolution et la cadence réellement envoyées s’affichent pendant la lecture. Si la cadence chute, remets l’onglet vidéo au premier plan. Les contenus protégés peuvent apparaître en noir.
 

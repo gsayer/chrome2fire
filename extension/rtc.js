@@ -1,5 +1,6 @@
 async function shareTab(stream, ws, update, stop, fullHD = false) {
-    const connection = new RTCPeerConnection({iceServers:[]})
+  const connection = new RTCPeerConnection({iceServers:[]})
+  try {
     for (const media of stream.getTracks()) connection.addTrack(media, stream)
     const video = connection.getTransceivers().find(t => t.sender.track.kind === 'video')
     video.sender.track.contentHint = 'motion'
@@ -14,8 +15,15 @@ async function shareTab(stream, ws, update, stop, fullHD = false) {
     const codecs = RTCRtpSender.getCapabilities('video').codecs
     video.setCodecPreferences(codecs.filter(c => c.mimeType === 'video/H264'))
     let monitoring = false
+    let disconnectTimer
     connection.onconnectionstatechange = () => {
-      if (connection.signalingState === "closed") return
+      clearTimeout(disconnectTimer)
+      if (connection.signalingState === 'closed') return
+      if (connection.connectionState === 'disconnected') {
+        disconnectTimer = setTimeout(() => {
+          if (connection.connectionState === 'disconnected') stop()
+        }, 2000)
+      }
       if (connection.connectionState === 'connected' && !monitoring) {
         monitoring = true
         update('Lecture sur la TV.')
@@ -28,8 +36,13 @@ async function shareTab(stream, ws, update, stop, fullHD = false) {
         ws.send('ice ' + candidate.candidate)
     }
     await connection.setLocalDescription(await connection.createOffer())
+    if (ws.readyState !== 1) throw Error('Connexion interrompue.')
     ws.send(connection.localDescription.sdp)
     return connection
+  } catch (error) {
+    connection.close()
+    throw error
+  }
 }
 
 function monitorVideo(peer, update) {

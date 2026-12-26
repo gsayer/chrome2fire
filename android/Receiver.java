@@ -23,6 +23,7 @@ public final class Receiver extends Activity {
     private PairingView pairing;
     private Socket connection;
     private LocalServer local;
+    private boolean visible;
     private ExtensionDownload download;
     private AppUpdater updater;
     private String address;
@@ -30,6 +31,7 @@ public final class Receiver extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (WakeService.isPaired(this)) WakeService.start(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(this).createInitializationOptions());
         egl = EglBase.create();
@@ -59,6 +61,27 @@ public final class Receiver extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         if (local == null || intent.hasExtra("host")) connect();
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        visible = true;
+    }
+
+    @Override protected void onStop() {
+        visible = false;
+        if (local != null) local.stopCasting();
+        super.onStop();
+    }
+
+    @Override public void onBackPressed() {
+        if (local != null && local.stopCasting()) return;
+        if (connection != null && session != null) {
+            disconnect();
+            status.setText("Chrome2Fire\nReconnecte la Fire TV depuis le Mac.");
+            return;
+        }
+        super.onBackPressed();
     }
 
     @Override protected void onDestroy() {
@@ -192,6 +215,7 @@ public final class Receiver extends Activity {
     void connected(LocalServer server) {
         runOnUiThread(() -> {
             if (local == server) {
+                if (!visible) startActivity(new Intent(this, Receiver.class));
                 updater.setIdle(false);
                 pairing.setVisibility(View.GONE);
                 stop();
@@ -210,7 +234,7 @@ public final class Receiver extends Activity {
 
     void command(Object source, String message, Consumer<String> output) {
         runOnUiThread(() -> {
-            if (source != local && source != connection) return;
+            if (source != connection && (local == null || !local.isActive(source))) return;
             if (message.startsWith("ice ") && session != null) {
                 session.peer.addIceCandidate(new IceCandidate("0", 0, message.substring(4)));
                 return;

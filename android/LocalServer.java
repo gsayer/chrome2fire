@@ -4,6 +4,7 @@ import java.net.InetSocketAddress;
 import java.security.SecureRandom;
 import java.util.UUID;
 import org.java_websocket.WebSocket;
+import org.java_websocket.exceptions.WebsocketNotConnectedException;
 import org.java_websocket.handshake.ClientHandshake;
 import org.java_websocket.server.WebSocketServer;
 
@@ -47,6 +48,10 @@ final class LocalServer extends WebSocketServer {
                 socket.close();
             } else if (message.equals("auth " + key) || (attempts < 5 && message.equals("auth " + code))) {
                 active = socket;
+                if (!WakeService.isPaired(receiver)) {
+                    receiver.getSharedPreferences("pairing", 0).edit().putBoolean("paired", true).apply();
+                    WakeService.start(receiver);
+                }
                 socket.send("key " + key);
                 receiver.connected(this);
             } else {
@@ -56,9 +61,27 @@ final class LocalServer extends WebSocketServer {
             }
             return;
         }
-        receiver.command(this, message, value -> {
+        receiver.command(socket, message, value -> {
             if (socket.isOpen()) socket.send(value);
         });
+    }
+
+    synchronized boolean isActive(Object source) {
+        return active == source;
+    }
+
+    synchronized boolean stopCasting() {
+        if (active == null) return false;
+        WebSocket socket = active;
+        active = null;
+        try {
+            socket.send("stop");
+            socket.close(1000, "stop");
+        } catch (WebsocketNotConnectedException ignored) {
+            // The connection dropped while the user pressed Back.
+        }
+        receiver.showPairing(this, code);
+        return true;
     }
 
     @Override public synchronized void onClose(WebSocket socket, int code, String reason, boolean remote) {
