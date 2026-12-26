@@ -1,23 +1,90 @@
 package local.chrome2fire;
 
-import android.content.res.AssetManager;
+import android.content.Context;
+import android.os.SystemClock;
+import android.util.AtomicFile;
+import android.util.Log;
 import fi.iki.elonen.NanoHTTPD;
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 final class ExtensionDownload extends NanoHTTPD {
-    private final AssetManager assets;
-    private final String filename;
-    private final long size;
+    private static final String TAG = "Chrome2Fire";
+    private final AtomicFile cache;
+    private final ScheduledExecutorService updates = Executors.newSingleThreadScheduledExecutor();
+    private String filename;
+    private byte[] archive;
+    private long checkedAt;
+    private boolean online;
 
-    ExtensionDownload(String address, AssetManager assets) throws IOException {
+    ExtensionDownload(String address, Context context) throws IOException {
         super(address, 8790);
-        this.assets = assets;
-        String[] files = assets.list("extension");
+        cache = new AtomicFile(new File(context.getFilesDir(), "extension.cache"));
+        String[] files = context.getAssets().list("extension");
         if (files == null || files.length != 1) throw new IOException("Archive manquante");
         filename = files[0];
-        try (InputStream archive = assets.open("extension/" + filename)) {
-            size = archive.available();
+        try (InputStream input = context.getAssets().open("extension/" + filename)) {
+            archive = new byte[input.available()];
+            new DataInputStream(input).readFully(archive);
+        }
+        try (DataInputStream input = new DataInputStream(cache.openRead())) {
+            String name = input.readUTF();
+            int size = input.readInt();
+            if (!name.matches("Chrome2Fire-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip") || size < 1 || size > 8388608)
+                throw new IOException("Cache invalide");
+            byte[] data = new byte[size];
+            input.readFully(data);
+            filename = name;
+            archive = data;
+        } catch (IOException ignored) {
+            // The archive shipped with the APK is always available offline.
+        }
+    }
+
+    void startUpdates() {
+        updates.scheduleWithFixedDelay(this::refresh, 0, 15, TimeUnit.MINUTES);
+    }
+
+    @Override public void stop() {
+        updates.shutdownNow();
+        super.stop();
+    }
+
+    private synchronized void refresh() {
+        if (checkedAt != 0 && SystemClock.elapsedRealtime() - checkedAt < 60000) return;
+        try {
+            ExtensionRelease latest = ExtensionRelease.latest();
+            if (!latest.matches(archive)) {
+                byte[] data = latest.download();
+                FileOutputStream file = cache.startWrite();
+                try {
+                    DataOutputStream output = new DataOutputStream(file);
+                    output.writeUTF(latest.filename);
+                    output.writeInt(data.length);
+                    output.write(data);
+                    cache.finishWrite(file);
+                } catch (IOException error) {
+                    cache.failWrite(file);
+                    throw error;
+                }
+                archive = data;
+            }
+            filename = latest.filename;
+            online = true;
+            Log.i(TAG, "GitHub vérifié : " + filename);
+        } catch (Exception error) {
+            online = false;
+            Log.w(TAG, "GitHub indisponible, archive locale : " + filename, error);
+        } finally {
+            checkedAt = SystemClock.elapsedRealtime();
         }
     }
 
@@ -26,15 +93,17 @@ final class ExtensionDownload extends NanoHTTPD {
             return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, MIME_PLAINTEXT, "");
         if (!request.getUri().equals("/"))
             return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "");
-        try {
-            Response response = newFixedLengthResponse(Response.Status.OK, "application/zip",
-                assets.open("extension/" + filename), size);
-            response.addHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
-            response.addHeader("Cache-Control", "no-store");
-            response.addHeader("X-Content-Type-Options", "nosniff");
-            return response;
-        } catch (IOException error) {
-            return newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Archive indisponible");
-        }
+        return download();
+    }
+
+    private synchronized Response download() {
+        refresh();
+        Response response = newFixedLengthResponse(Response.Status.OK, "application/zip",
+            new ByteArrayInputStream(archive), archive.length);
+        response.addHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+        response.addHeader("X-Chrome2Fire-Source", online ? "github" : "offline");
+        response.addHeader("Cache-Control", "no-store");
+        response.addHeader("X-Content-Type-Options", "nosniff");
+        return response;
     }
 }

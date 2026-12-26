@@ -6,6 +6,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 sdk="$HOME/Library/Android/sdk"
 tools="$sdk/build-tools/35.0.0"
 platform="$sdk/platforms/android-28/android.jar"
+rm -rf build/classes
 mkdir -p build/classes build/assets/extension
 if [[ $# -eq 0 ]]; then
     bash ../scripts/package-extension.sh
@@ -30,7 +31,7 @@ for artifact in org/nanohttpd/nanohttpd/2.3.1/nanohttpd-2.3.1.jar \
         curl -fsSL "https://repo.maven.apache.org/maven2/$artifact" -o "$jar"
     fi
 done
-javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java ExtensionDownload.java
+javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java ExtensionDownload.java ExtensionRelease.java
 "$tools/d8" --min-api 28 --lib "$platform" --output build build/*.jar build/classes/local/chrome2fire/*.class
 "$tools/aapt" package -f -A build/assets -M AndroidManifest.xml -I "$platform" -F build/unsigned.apk
 (cd build && zip -q unsigned.apk classes.dex lib/armeabi-v7a/*.so)

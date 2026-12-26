@@ -116,8 +116,9 @@ public final class Receiver extends Activity {
                         if (ip instanceof Inet4Address && ip.isSiteLocalAddress()) {
                             address = ip.getHostAddress();
                             try {
-                                download = new ExtensionDownload(address, getAssets());
+                                download = new ExtensionDownload(address, this);
                                 download.start();
+                                download.startUpdates();
                             } catch (IOException error) {
                                 download = null;
                                 Log.e(TAG, "Téléchargement", error);

@@ -17,11 +17,13 @@ Pour continuer à utiliser le Mac, ouvre l’extension depuis l’onglet vidéo 
 
 ## Mises à jour de l’extension
 
-La Fire Stick distribue sur le port 8790 la version incluse dans l’application Android. Après publication d’une nouvelle version, lance `bash scripts/update-fire-extension.sh` sur le Mac de développement avec GitHub CLI connecté, ADB autorisé et le fichier `.env` configuré. Le script télécharge le dernier ZIP publié, vérifie son empreinte SHA-256, puis réinstalle et ouvre l’application sur la clé. Cette opération interrompt une diffusion en cours. Les identifiants GitHub restent sur le Mac.
+La Fire Stick vérifie automatiquement la [dernière version stable publiée sur GitHub](https://github.com/gsayer/chrome2fire/releases/latest) au démarrage, toutes les 15 minutes tant que l’application est ouverte et lors des demandes de téléchargement sur le port 8790. Elle réutilise le résultat de la dernière vérification pendant une minute. Elle vérifie la taille et l’empreinte SHA-256 du ZIP avant de le conserver. En cas de panne réseau, elle sert la dernière copie vérifiée ou, à défaut, la version intégrée à l’APK.
+
+La réponse HTTP contient l’en-tête `X-Chrome2Fire-Source` avec la valeur `github` après une vérification réussie ou `offline` quand la clé utilise sa copie locale. Le dépôt public permet ce fonctionnement sans identifiant GitHub sur la télé.
 
 Télécharge la nouvelle archive, remplace le contenu du dossier `extension` au même emplacement et clique sur **Actualiser** sur la carte Chrome2Fire dans `chrome://extensions`. Le profil Chrome conserve tes réglages. Sur un Mac personnel, la distribution automatique passe par le Chrome Web Store.
 
-Pour publier une version privée, augmente `version` dans `extension/manifest.json`, puis valide et pousse le commit. Exécute `bash scripts/package-extension.sh` pour archiver l’extension du commit courant. Ajoute le ZIP à une nouvelle version GitHub portant le même numéro.
+Pour publier une version, augmente `version` dans `extension/manifest.json`, puis valide et pousse le commit. Exécute `bash scripts/package-extension.sh` pour archiver l’extension du commit courant. Publie le ZIP `Chrome2Fire-X.Y.Z.zip` dans une version GitHub stable portant le tag `vX.Y.Z`. Un simple commit sur `main` ne déclenche pas la distribution.
 
 ## Serveur Mac facultatif et compilation Android
 
