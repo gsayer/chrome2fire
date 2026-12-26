@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export PATH="$JAVA_HOME/bin:$PATH"
+sdk="$HOME/Library/Android/sdk"
+tools="$sdk/build-tools/35.0.0"
+platform="$sdk/platforms/android-28/android.jar"
+mkdir -p build/classes
+if [[ ! -s build/rtc.aar ]]; then
+    curl -fsSL https://repo.maven.apache.org/maven2/io/github/webrtc-sdk/android/150.7871.10/android-150.7871.10.aar -o build/rtc.aar
+fi
+unzip -oq build/rtc.aar classes.jar 'jni/armeabi-v7a/*' -d build
+mkdir -p build/lib
+cp -R build/jni/armeabi-v7a build/lib/
+javac --release 8 -cp "$platform:build/classes.jar" -d build/classes Receiver.java
+"$tools/d8" --min-api 28 --lib "$platform" --output build build/classes.jar build/classes/local/chrome2fire/*.class
+"$tools/aapt" package -f -M AndroidManifest.xml -I "$platform" -F build/unsigned.apk
+(cd build && zip -q unsigned.apk classes.dex lib/armeabi-v7a/*.so)
+"$tools/zipalign" -f 4 build/unsigned.apk build/aligned.apk
+"$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out build/Chrome2Fire.apk build/aligned.apk

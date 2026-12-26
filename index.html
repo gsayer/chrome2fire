@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr" class="mac">
+<meta charset="utf-8">
+<title>Chrome2Fire</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111416;color:#faf6ed;font:20px/1.5 system-ui;display:grid;place-items:center;min-height:100vh}
+main{width:min(90vw,660px);padding:36px 0}
+header{display:flex;align-items:center;font-weight:650;gap:12px}
+svg{color:#ff915d;width:36px}
+h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.045em;line-height:1.08;margin:48px 0 24px}
+p{color:#c1c6c9}
+strong{color:#ffac80;font:600 clamp(21px,4vw,36px) monospace}
+input,button{padding:16px;border:0;border-radius:12px;font:inherit;font-weight:650}
+input{width:7em;background:#252b2f;color:white;letter-spacing:.14em}
+button{background:#ff9865;color:#21150e;cursor:pointer}
+:focus-visible{outline:4px solid white;outline-offset:4px}
+[hidden]{display:none!important}
+#status{font-size:18px;border-top:1px solid #373f42;padding-top:20px;margin-top:36px}
+</style>
+<main>
+<header><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 7V3h28v21H20M2 12a13 13 0 0 1 13 13M2 18a7 7 0 0 1 7 7M2 24h2"/></svg>Chrome2Fire</header>
+<section class="sender">
+<div id="setup">
+<h1>Connecte ta Fire TV</h1>
+<button id="connect">Connecter la Fire TV</button>
+</div>
+<div id="share" hidden>
+<h1>Caster sur la Fire TV</h1>
+<p>Choisis l’onglet de la vidéo et active le partage audio. Pour voir uniquement la vidéo, passe le lecteur en plein écran.</p>
+<button id="cast">Caster l’onglet</button>
+<form id="direct">
+<p>Pour lire un fichier MP4 directement sur la clé, colle son adresse HTTPS.</p>
+<input type="url" aria-label="Adresse de la vidéo" style="width:60%;letter-spacing:normal" required placeholder="https://…">
+<button>Caster la vidéo</button>
+</form>
+</div>
+</section>
+<p id="status" role="status">Connexion en cours…</p>
+</main>
+<script src="/rtc.js"></script>
+<script>
+const $ = selector => document.querySelector(selector)
+const statusText = text => $('#status').textContent = text
+const ws = new WebSocket('ws://' + location.host)
+let stream, peer, direct = false, paired = false
+function connect() {
+  if (ws.readyState !== 1) return
+  statusText('Ouverture de Chrome2Fire sur la télé…')
+  ws.send('open')
+}
+$('#connect').onclick = connect
+function stop() {
+  if (stream) stream.getTracks().forEach(track => track.stop())
+  stream = null
+  direct = false
+  peer?.close()
+  peer = null
+  if (paired && ws.readyState === 1) ws.send('stop')
+  $('#cast').textContent = 'Caster l’onglet'
+  statusText('Diffusion arrêtée.')
+}
+$('#direct').onsubmit = event => {
+  event.preventDefault()
+  const url = $('#direct input').value
+  if (!/^https:\/\/[^?#]+\.mp4(?:[?#]|$)/i.test(url)) return statusText('Utilise un lien HTTPS vers un fichier MP4.')
+  stop()
+  direct = true
+  ws.send('video ' + url)
+  $('#cast').textContent = 'Arrêter la diffusion'
+  statusText('Chargement de la vidéo…')
+}
+$('#cast').onclick = async () => {
+  if (stream || direct) return stop()
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video:{displaySurface:'browser', width:{max:1920}, height:{max:1080}, frameRate:{max:30}},
+      audio:{suppressLocalAudioPlayback:true}, selfBrowserSurface:'exclude',
+      systemAudio:'exclude', monitorTypeSurfaces:'exclude', surfaceSwitching:'exclude'
+    })
+    const track = stream.getVideoTracks()[0]
+    if (!paired || track.getSettings().displaySurface !== 'browser' || !stream.getAudioTracks().length) {
+      stop()
+      return statusText('Sélectionne un onglet Chrome avec le partage audio activé.')
+    }
+    track.onended = stop
+    peer = await shareTab(stream, ws, statusText, stop)
+    $('#cast').textContent = 'Arrêter la diffusion'
+    statusText('Démarrage de la lecture…')
+  } catch (error) { fail(error) }
+}
+function fail(error) {
+  stop()
+  statusText('Partage interrompu. ' + error.message)
+}
+ws.onopen = () => {
+  statusText('En attente de la Fire TV')
+  if (location.hash === '#connect') {
+    history.replaceState(null,'','/')
+    connect()
+  }
+}
+ws.onmessage = ({data}) => {
+  if (data.startsWith('ice ')) {
+    if (peer) peer.addIceCandidate({candidate:data.slice(4), sdpMLineIndex:0}).catch(console.error)
+    return
+  }
+  if (data.startsWith('v=0')) {
+    if (peer) acceptAnswer(peer, data).catch(fail)
+    return
+  }
+  if (data === 'playing') return statusText('Lecture directe sur la TV.')
+  if (data === 'ended' || data === 'unavailable') {
+    stop()
+    return statusText(data === 'ended' ? 'Vidéo terminée.' : 'Vidéo inaccessible. Essaie le mode onglet.')
+  }
+  paired = data === 'paired'
+  $('#setup').hidden = paired
+  $('#share').hidden = !paired
+  if (!paired) stop()
+  statusText(paired ? 'Fire TV connectée' : 'Connexion interrompue. Reconnecte la Fire TV.')
+}
+ws.onclose = () => {
+  paired = false
+  stop()
+  statusText('Serveur déconnecté. Recharge cette page.')
+}
+</script>
+</html>
