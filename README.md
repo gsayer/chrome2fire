@@ -2,7 +2,7 @@
 
 Sur ce Mac, lance Chrome2Fire.command. Le lanceur ouvre Chrome et démarre l’application Android sur la Fire Stick via ADB. Garde le serveur actif et les deux appareils sur le même Wi-Fi.
 
-- **Caster l’onglet** partage l’image et le son via WebRTC. Sélectionne l’onglet vidéo et active le partage audio. Le débit et la résolution s’adaptent au réseau, jusqu’à 1080p à 30 images/s. Les contenus protégés peuvent apparaître en noir.
+- **Caster l’onglet** partage l’image et le son via WebRTC. Sélectionne l’onglet vidéo et active le partage audio. Le profil par défaut vise 720p à 30 images/s. Coche 1080p avant de démarrer pour privilégier la netteté. La résolution et la cadence réellement envoyées s’affichent pendant la lecture. Si la cadence chute, remets l’onglet vidéo au premier plan. Les contenus protégés peuvent apparaître en noir.
 - **Caster la vidéo** lit un lien HTTPS vers un MP4 accessible depuis la clé. La Fire Stick charge le fichier directement, depuis le début. Pour les lecteurs nécessitant une session ou une URL blob, utilise le mode onglet.
 
 ## Extension Chrome facultative

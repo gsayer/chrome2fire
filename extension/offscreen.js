@@ -1,5 +1,7 @@
 let stream, peer, ws
+let currentStatus = ''
 function update(status) {
+  currentStatus = status
   chrome.runtime.sendMessage({status}).catch(() => {})
 }
 function stop() {
@@ -7,7 +9,7 @@ function stop() {
   peer?.close()
   ws?.close()
 }
-async function start({streamId, url}) {
+async function start({streamId, url, fullHD}) {
   if (streamId) {
     const source = {mandatory:{chromeMediaSource:'tab', chromeMediaSourceId:streamId}}
     stream = await navigator.mediaDevices.getUserMedia({video:source, audio:source})
@@ -22,7 +24,7 @@ async function start({streamId, url}) {
   ws.onmessage = async ({data}) => {
     if (data === 'paired') {
       if (url) ws.send('video ' + url)
-      else peer = await shareTab(stream, ws, update, stop)
+      else peer = await shareTab(stream, ws, update, stop, fullHD)
     } else if (data.startsWith('ice ')) {
       if (peer) await peer.addIceCandidate({candidate:data.slice(4), sdpMLineIndex:0})
     } else if (data.startsWith('v=0')) {
@@ -34,6 +36,10 @@ async function start({streamId, url}) {
   }
 }
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message.target === 'status') {
+    respond({status:currentStatus})
+    return
+  }
   if (message.target !== 'offscreen') return
   start(message).then(() => respond({status:'Connexion…'}), error => respond({error:error.message}))
   return true

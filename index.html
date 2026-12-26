@@ -30,6 +30,7 @@ button{background:#ff9865;color:#21150e;cursor:pointer}
 <h1>Caster sur la Fire TV</h1>
 <p>Choisis l’onglet de la vidéo et active le partage audio. Pour voir uniquement la vidéo, passe le lecteur en plein écran.</p>
 <button id="cast">Caster l’onglet</button>
+<label><input id="fullHD" type="checkbox" style="width:auto"> 1080p (720p par défaut)</label>
 <form id="direct">
 <p>Pour lire un fichier MP4 directement sur la clé, colle son adresse HTTPS.</p>
 <input type="url" aria-label="Adresse de la vidéo" style="width:60%;letter-spacing:normal" required placeholder="https://…">
@@ -85,7 +86,7 @@ $('#cast').onclick = async () => {
       return statusText('Sélectionne un onglet Chrome avec le partage audio activé.')
     }
     track.onended = stop
-    peer = await shareTab(stream, ws, statusText, stop)
+    peer = await shareTab(stream, ws, statusText, stop, $('#fullHD').checked)
     $('#cast').textContent = 'Arrêter la diffusion'
     statusText('Démarrage de la lecture…')
   } catch (error) { fail(error) }

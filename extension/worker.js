@@ -2,7 +2,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({id:'video', title:'Caster la vidéo sur Fire TV', contexts:['video']})
   chrome.contextMenus.create({id:'tab', title:'Caster l’onglet sur Fire TV', contexts:['page','video']})
 })
-async function cast(action, tabId, url) {
+async function cast(action, tabId, url, fullHD = false) {
   if (action === 'stop') {
     await chrome.offscreen.closeDocument().catch(() => {})
     return {status:'Diffusion arrêtée.'}
@@ -25,11 +25,11 @@ async function cast(action, tabId, url) {
     justification:'Diffuser l’onglet sélectionné vers la Fire TV.'
   })
   const streamId = action === 'tab' ? await chrome.tabCapture.getMediaStreamId({targetTabId}) : null
-  return chrome.runtime.sendMessage({target:'offscreen', streamId, url})
+  return chrome.runtime.sendMessage({target:'offscreen', streamId, url, fullHD})
 }
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (!message.action) return
-  cast(message.action, message.tabId).then(respond, error => respond({error:error.message}))
+  cast(message.action, message.tabId, null, message.fullHD).then(respond, error => respond({error:error.message}))
   return true
 })
 chrome.contextMenus.onClicked.addListener((info, tab) => {
