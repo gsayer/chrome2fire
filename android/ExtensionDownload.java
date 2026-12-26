@@ -12,6 +12,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -20,6 +21,8 @@ final class ExtensionDownload extends NanoHTTPD {
     private static final String TAG = "Chrome2Fire";
     private final AtomicFile cache;
     private final AppUpdater updater;
+    private final String guide;
+    private final byte[] icon;
     private final ScheduledExecutorService updates = Executors.newSingleThreadScheduledExecutor();
     private String filename;
     private byte[] archive;
@@ -29,14 +32,14 @@ final class ExtensionDownload extends NanoHTTPD {
     ExtensionDownload(String address, Context context, AppUpdater updater) throws IOException {
         super(address, 8790);
         this.updater = updater;
+        icon = readAsset(context, "lips.png");
+        guide = new String(readAsset(context, "install.html"), StandardCharsets.UTF_8)
+            .replace("{{address}}", address);
         cache = new AtomicFile(new File(context.getFilesDir(), "extension.cache"));
         String[] files = context.getAssets().list("extension");
         if (files == null || files.length != 1) throw new IOException("Archive manquante");
         filename = files[0];
-        try (InputStream input = context.getAssets().open("extension/" + filename)) {
-            archive = new byte[input.available()];
-            new DataInputStream(input).readFully(archive);
-        }
+        archive = readAsset(context, "extension/" + filename);
         try (DataInputStream input = new DataInputStream(cache.openRead())) {
             String name = input.readUTF();
             int size = input.readInt();
@@ -48,6 +51,14 @@ final class ExtensionDownload extends NanoHTTPD {
             archive = data;
         } catch (IOException ignored) {
             // The archive shipped with the APK is always available offline.
+        }
+    }
+
+    private static byte[] readAsset(Context context, String path) throws IOException {
+        try (DataInputStream input = new DataInputStream(context.getAssets().open(path))) {
+            byte[] data = new byte[input.available()];
+            input.readFully(data);
+            return data;
         }
     }
 
@@ -96,9 +107,24 @@ final class ExtensionDownload extends NanoHTTPD {
     @Override public Response serve(IHTTPSession request) {
         if (request.getMethod() != Method.GET && request.getMethod() != Method.HEAD)
             return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, MIME_PLAINTEXT, "");
-        if (!request.getUri().equals("/"))
-            return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "");
-        return download();
+        Response response;
+        switch (request.getUri()) {
+            case "/":
+                response = newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", guide);
+                break;
+            case "/lips.png":
+                response = newFixedLengthResponse(Response.Status.OK, "image/png",
+                    new ByteArrayInputStream(icon), icon.length);
+                break;
+            case "/download":
+                response = download();
+                break;
+            default:
+                return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "");
+        }
+        response.addHeader("Cache-Control", "no-store");
+        response.addHeader("X-Content-Type-Options", "nosniff");
+        return response;
     }
 
     private synchronized Response download() {
@@ -107,8 +133,6 @@ final class ExtensionDownload extends NanoHTTPD {
             new ByteArrayInputStream(archive), archive.length);
         response.addHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
         response.addHeader("X-Chrome2Fire-Source", online ? "github" : "offline");
-        response.addHeader("Cache-Control", "no-store");
-        response.addHeader("X-Content-Type-Options", "nosniff");
         return response;
     }
 }

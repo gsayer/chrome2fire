@@ -18,6 +18,7 @@ unzip -tq "$archive"
 rm -f build/assets/extension/Chrome2Fire-*.zip
 cp "$archive" build/assets/extension/
 cp ../extension/icons/lips-128.png build/assets/lips.png
+cp install.html build/assets/
 if [[ ! -s build/rtc.aar ]]; then
     curl -fsSL https://repo.maven.apache.org/maven2/io/github/webrtc-sdk/android/150.7871.10/android-150.7871.10.aar -o build/rtc.aar
 fi

@@ -4,7 +4,7 @@
 
 L’extension Chrome se connecte directement à l’application Android de la Fire Stick à partir de la version 1.1.0. Les deux appareils doivent être sur le même Wi-Fi privé.
 
-1. Ouvre Chrome2Fire sur la télé, puis saisis l’adresse de téléchargement affichée sur la télé dans Chrome. Décompresse le ZIP. Tu peux aussi télécharger la [dernière version sur GitHub](https://github.com/gsayer/chrome2fire/releases/latest).
+1. Ouvre Chrome2Fire sur la télé, puis saisis l’adresse affichée en bas de l’écran dans Chrome. Le guide d’installation s’ouvre. Clique sur **Télécharger l’extension**, puis décompresse le ZIP. Tu peux aussi télécharger la [dernière version sur GitHub](https://github.com/gsayer/chrome2fire/releases/latest).
 2. Dans `chrome://extensions`, active le mode développeur, clique sur **Charger l’extension non empaquetée** et choisis le dossier `extension`. Garde ce dossier au même endroit.
 3. Ouvre Chrome2Fire sur la télé. Sur le Mac, ouvre l’extension 🫦 depuis l’onglet vidéo et saisis l’adresse et le code affichés sur la télé. Clique sur **Caster l’onglet**. L’association et la préférence 1080p sont mémorisées dans le profil Chrome.
 
@@ -37,7 +37,7 @@ Ouvre l’extension depuis un site et clique sur ☆ à côté du titre. Dans **
 
 La Fire Stick vérifie automatiquement la [dernière version stable publiée sur GitHub](https://github.com/gsayer/chrome2fire/releases/latest) au démarrage, toutes les 15 minutes tant que l’application est ouverte et lors des demandes de téléchargement sur le port 8790. Elle réutilise le résultat de la dernière vérification pendant une minute. Elle vérifie la taille et l’empreinte SHA-256 du ZIP avant de le conserver. En cas de panne réseau, elle sert la dernière copie vérifiée ou, à défaut, la version intégrée à l’APK.
 
-La réponse HTTP contient l’en-tête `X-Chrome2Fire-Source` avec la valeur `github` après une vérification réussie ou `offline` quand la clé utilise sa copie locale. Le dépôt public permet ce fonctionnement sans identifiant GitHub sur la télé.
+Le port 8790 sert le guide à la racine et le ZIP directement sur `/download`. La réponse du ZIP contient l’en-tête `X-Chrome2Fire-Source` avec la valeur `github` après une vérification réussie ou `offline` quand la clé utilise sa copie locale. Le dépôt public permet ce fonctionnement sans identifiant GitHub sur la télé.
 
 Télécharge la nouvelle archive, remplace le contenu du dossier `extension` au même emplacement et clique sur **Actualiser** sur la carte Chrome2Fire dans `chrome://extensions`. Le profil Chrome conserve tes réglages. Sur un Mac personnel, la distribution automatique passe par le Chrome Web Store.
 
