@@ -13,8 +13,15 @@ fi
 unzip -oq build/rtc.aar classes.jar 'jni/armeabi-v7a/*' -d build
 mkdir -p build/lib
 cp -R build/jni/armeabi-v7a build/lib/
-javac --release 8 -cp "$platform:build/classes.jar" -d build/classes Receiver.java
-"$tools/d8" --min-api 28 --lib "$platform" --output build build/classes.jar build/classes/local/chrome2fire/*.class
+for artifact in org/java-websocket/Java-WebSocket/1.6.0/Java-WebSocket-1.6.0.jar \
+    org/slf4j/slf4j-api/2.0.13/slf4j-api-2.0.13.jar org/slf4j/slf4j-nop/2.0.13/slf4j-nop-2.0.13.jar; do
+    jar="build/${artifact##*/}"
+    if [[ ! -s "$jar" ]]; then
+        curl -fsSL "https://repo.maven.apache.org/maven2/$artifact" -o "$jar"
+    fi
+done
+javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java
+"$tools/d8" --min-api 28 --lib "$platform" --output build build/*.jar build/classes/local/chrome2fire/*.class
 "$tools/aapt" package -f -M AndroidManifest.xml -I "$platform" -F build/unsigned.apk
 (cd build && zip -q unsigned.apk classes.dex lib/armeabi-v7a/*.so)
 "$tools/zipalign" -f 4 build/unsigned.apk build/aligned.apk

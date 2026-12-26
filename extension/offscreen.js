@@ -16,14 +16,34 @@ async function start({streamId, url}) {
     stream = await navigator.mediaDevices.getUserMedia({video:source, audio:source})
     stream.getVideoTracks()[0].onended = stop
   }
-  ws = new WebSocket('ws://127.0.0.1:8787')
-  ws.onopen = () => ws.send('open')
+  const address = localStorage.getItem('address')
+  const credential = localStorage.getItem('code') || localStorage.getItem('key')
+  localStorage.removeItem('code')
+  if (!address || !credential) {
+    stop()
+    throw Error('Associe ta Fire TV depuis le menu Chrome2Fire.')
+  }
+  if (!/^(?:192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)[0-9.]+$/.test(address)) {
+    stop()
+    throw Error('Vérifie l’adresse affichée sur la télé.')
+  }
+  ws = new WebSocket('ws://' + address + ':8789')
+  let failure = 'Ouvre Chrome2Fire sur la télé et vérifie le Wi-Fi.'
+  ws.onopen = () => ws.send('auth ' + credential)
   ws.onclose = () => {
     stop()
-    update('Connexion fermée. Lance Chrome2Fire sur le Mac.')
+    update(failure)
   }
   ws.onmessage = async ({data}) => {
-    if (data === 'paired') {
+    if (data === 'pair' || data === 'locked') {
+      localStorage.removeItem('key')
+      failure = data === 'locked' ? 'Rouvre Chrome2Fire sur la télé.' : 'Vérifie le code affiché sur la télé.'
+    } else if (data === 'busy') {
+      failure = 'La Fire TV est déjà utilisée.'
+    } else if (data.startsWith('key ')) {
+      localStorage.setItem('key', data.slice(4))
+      failure = 'Connexion interrompue.'
+      update('Fire TV connectée.')
       if (url) ws.send('video ' + url)
       else peer = await shareTab(stream, ws, update, stop, fullHD)
     } else if (data.startsWith('ice ')) {

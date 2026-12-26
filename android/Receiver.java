@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.media.MediaPlayer;
 import org.webrtc.*;
 import java.util.Collections;
+import java.util.function.Consumer;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.*;
@@ -23,6 +24,8 @@ public final class Receiver extends Activity {
     private SurfaceView movie;
     private TextView status;
     private Socket connection;
+    private LocalServer local;
+    private String address;
     private static final String TAG = "Chrome2Fire";
 
     @Override public void onCreate(Bundle state) {
@@ -54,7 +57,7 @@ public final class Receiver extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        connect();
+        if (local == null || intent.hasExtra("host")) connect();
     }
 
     @Override protected void onDestroy() {
@@ -67,6 +70,13 @@ public final class Receiver extends Activity {
     }
 
     private void disconnect() {
+        if (local != null) {
+            LocalServer old = local;
+            local = null;
+            new Thread(() -> {
+                try { old.stop(500); } catch (InterruptedException ignored) {}
+            }).start();
+        }
         if (connection != null) {
             try { connection.close(); } catch (IOException ignored) {}
             connection = null;
@@ -94,7 +104,22 @@ public final class Receiver extends Activity {
         String host = getIntent().getStringExtra("host");
         String token = getIntent().getStringExtra("token");
         if (host == null || token == null) {
-            status.setText("Chrome2Fire\nOuvre Chrome2Fire sur ton Mac.");
+            try {
+                for (NetworkInterface network : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                    if (!network.isUp() || network.isLoopback()) continue;
+                    for (InetAddress ip : Collections.list(network.getInetAddresses())) {
+                        if (ip instanceof Inet4Address && ip.isSiteLocalAddress()) {
+                            address = ip.getHostAddress();
+                            local = new LocalServer(this, address);
+                            local.start();
+                            return;
+                        }
+                    }
+                }
+            } catch (SocketException e) {
+                Log.e(TAG, "Réseau", e);
+            }
+            status.setText("Connecte la Fire TV au Wi-Fi puis rouvre Chrome2Fire.");
             return;
         }
         status.setText("Chrome2Fire\nConnexion au Mac…");
@@ -118,15 +143,16 @@ public final class Receiver extends Activity {
                 byte[] packet = new byte[size];
                 input.readFully(packet);
                 String message = new String(packet, "UTF-8");
-                runOnUiThread(() -> {
-                    if (connection != socket) return;
-                    if (message.startsWith("ice ") && session != null) {
-                        session.peer.addIceCandidate(new IceCandidate("0", 0, message.substring(4)));
-                        return;
-                    }
-                    stop();
-                    if (message.startsWith("video ")) playVideo(message.substring(6), output);
-                    else if (message.startsWith("v=0")) session = new Session(message, output);
+                command(socket, message, value -> {
+                    signaling.execute(() -> {
+                        try {
+                            byte[] bytes = value.getBytes("UTF-8");
+                            output.writeInt(bytes.length);
+                            output.write(bytes);
+                        } catch (IOException e) {
+                            Log.e(TAG, "Signalisation", e);
+                        }
+                    });
                 });
             }
         } catch (EOFException ignored) {
@@ -143,19 +169,41 @@ public final class Receiver extends Activity {
     }
 
     private final java.util.concurrent.ExecutorService signaling = java.util.concurrent.Executors.newSingleThreadExecutor();
-    private void reply(DataOutputStream output, String message) {
-        signaling.execute(() -> {
-            try {
-                byte[] bytes = message.getBytes("UTF-8");
-                output.writeInt(bytes.length);
-                output.write(bytes);
-            } catch (IOException e) {
-                Log.e(TAG, "Signalisation", e);
-            }
+    void showPairing(LocalServer server, String code) {
+        runOnUiThread(() -> {
+            if (local != server) return;
+            stop();
+            status.setText("Chrome2Fire\n\nOuvre l’extension Chrome2Fire\n" +
+                "Adresse de la télé   " + address + "\nCode de connexion   " + code);
         });
     }
 
-    private void playVideo(String url, DataOutputStream output) {
+    void connected(LocalServer server) {
+        runOnUiThread(() -> {
+            if (local == server) stop();
+        });
+    }
+
+    void failed(LocalServer server) {
+        runOnUiThread(() -> {
+            if (local == server) status.setText("Rouvre Chrome2Fire sur la télé.");
+        });
+    }
+
+    void command(Object source, String message, Consumer<String> output) {
+        runOnUiThread(() -> {
+            if (source != local && source != connection) return;
+            if (message.startsWith("ice ") && session != null) {
+                session.peer.addIceCandidate(new IceCandidate("0", 0, message.substring(4)));
+                return;
+            }
+            stop();
+            if (message.startsWith("video ")) playVideo(message.substring(6), output);
+            else if (message.startsWith("v=0")) session = new Session(message, output);
+        });
+    }
+
+    private void playVideo(String url, Consumer<String> output) {
         if (!url.startsWith("https://")) return;
         status.setText("Chargement de la vidéo…");
         video.setVisibility(View.INVISIBLE);
@@ -164,15 +212,15 @@ public final class Receiver extends Activity {
         player.setOnPreparedListener(mp -> {
             status.setText("");
             mp.start();
-            reply(output, "playing");
+            output.accept("playing");
         });
         player.setOnCompletionListener(mp -> {
             stop();
-            reply(output, "ended");
+            output.accept("ended");
         });
         player.setOnErrorListener((mp, code, extra) -> {
             stop();
-            reply(output, "unavailable");
+            output.accept("unavailable");
             return true;
         });
         try {
@@ -197,15 +245,15 @@ public final class Receiver extends Activity {
         } catch (IOException | RuntimeException e) {
             Log.e(TAG, "Lecture directe", e);
             stop();
-            reply(output, "unavailable");
+            output.accept("unavailable");
         }
     }
 
     private final class Session implements PeerConnection.Observer, SdpObserver {
         final PeerConnection peer;
-        final DataOutputStream output;
+        final Consumer<String> output;
 
-        Session(String offer, DataOutputStream output) {
+        Session(String offer, Consumer<String> output) {
             this.output = output;
             PeerConnection.RTCConfiguration config = new PeerConnection.RTCConfiguration(Collections.emptyList());
             config.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
@@ -233,9 +281,9 @@ public final class Receiver extends Activity {
                 if (session != this) return;
                 if (!answered) {
                     answered = true;
-                    reply(output, peer.getLocalDescription().description);
+                    output.accept(peer.getLocalDescription().description);
                 } else {
-                    reply(output, "ice " + candidate.sdp);
+                    output.accept("ice " + candidate.sdp);
                 }
             });
         }

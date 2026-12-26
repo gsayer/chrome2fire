@@ -1,17 +1,30 @@
 # Chrome2Fire
 
-Sur ce Mac, lance Chrome2Fire.command. Le lanceur ouvre Chrome et démarre l’application Android sur la Fire Stick via ADB. Garde le serveur actif et les deux appareils sur le même Wi-Fi.
+## Installation sur un Mac
+
+L’extension Chrome se connecte directement à l’application Android de la Fire Stick à partir de la version 1.1.0. Les deux appareils doivent être sur le même Wi-Fi privé.
+
+1. Télécharge le ZIP de la [dernière version](https://github.com/gsayer/chrome2fire/releases/latest) et décompresse-le.
+2. Dans `chrome://extensions`, active le mode développeur, clique sur **Charger l’extension non empaquetée** et choisis le dossier `extension`. Garde ce dossier au même endroit.
+3. Ouvre Chrome2Fire sur la télé. Sur le Mac, ouvre l’extension 🫦 depuis l’onglet vidéo et saisis l’adresse et le code affichés sur la télé. Clique sur **Caster l’onglet**. L’association et la préférence 1080p sont mémorisées dans le profil Chrome.
+
+Pour les prochaines sessions, ouvre Chrome2Fire sur la télé et utilise l’extension. Si l’adresse de la clé change, ouvre **Fire TV** dans le menu de l’extension et saisis la nouvelle adresse et le code.
 
 - **Caster l’onglet** partage l’image et le son via WebRTC. Sélectionne l’onglet vidéo et active le partage audio. Le profil par défaut vise 720p à 30 images/s. Coche 1080p avant de démarrer pour privilégier la netteté. La résolution et la cadence réellement envoyées s’affichent pendant la lecture. Si la cadence chute, remets l’onglet vidéo au premier plan. Les contenus protégés peuvent apparaître en noir.
 - **Caster la vidéo** lit un lien HTTPS vers un MP4 accessible depuis la clé. La Fire Stick charge le fichier directement, depuis le début. Pour les lecteurs nécessitant une session ou une URL blob, utilise le mode onglet.
 
-## Extension Chrome facultative
-
-Dans chrome://extensions, active le mode développeur puis choisis Charger l’extension non empaquetée et sélectionne le dossier extension. L’icône Chrome2Fire et le menu contextuel du lecteur proposent les deux modes. Les boutons Google Cast des sites utilisent un autre protocole.
-
 Pour continuer à utiliser le Mac, ouvre l’extension depuis l’onglet vidéo et clique sur **Caster l’onglet**. Tu peux ensuite changer d’onglet ou d’application. La capture reste liée à l’onglet choisi tant qu’il reste ouvert. Pour contrôler la cadence ou arrêter la diffusion, rouvre l’extension depuis n’importe quel onglet. Si le lecteur se met en pause en arrière-plan, garde la vidéo dans une fenêtre Chrome séparée.
 
-## Installation et dépannage
+## Mises à jour de l’extension
+
+Télécharge la nouvelle archive, remplace le contenu du dossier `extension` au même emplacement et clique sur **Actualiser** sur la carte Chrome2Fire dans `chrome://extensions`. Le profil Chrome conserve tes réglages. Sur un Mac personnel, la distribution automatique passe par le Chrome Web Store.
+
+Pour publier une version privée, augmente `version` dans `extension/manifest.json`, puis valide et pousse le commit. Exécute `bash scripts/package-extension.sh` pour archiver l’extension du commit courant. Ajoute le ZIP à une nouvelle version GitHub portant le même numéro.
+
+## Serveur Mac facultatif et compilation Android
+
+Le lanceur `Chrome2Fire.command` reste disponible pour la page Web de diffusion via ADB. L’extension utilise directement la clé sur le port TCP 8789. La signalisation et l’association sont transmises en clair sur le réseau local.
+
 
 Sur macOS, installe Node.js 22 ou plus récent et les outils Android SDK Platform-Tools. Lance `npm ci`, puis copie `.env.example` dans `.env` et indique l’adresse IP de ta Fire Stick avec le port 5555 dans `FIRE_TV_ADDRESS`.
 
