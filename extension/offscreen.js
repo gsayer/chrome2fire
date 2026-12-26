@@ -9,7 +9,8 @@ function stop() {
   peer?.close()
   ws?.close()
 }
-async function start({streamId, url, fullHD}) {
+async function start({streamId, url}) {
+  const fullHD = localStorage.getItem('fullHD') === 'true'
   if (streamId) {
     const source = {mandatory:{chromeMediaSource:'tab', chromeMediaSourceId:streamId}}
     stream = await navigator.mediaDevices.getUserMedia({video:source, audio:source})

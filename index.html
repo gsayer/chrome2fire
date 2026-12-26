@@ -43,6 +43,9 @@ button{background:#ff9865;color:#21150e;cursor:pointer}
 <script src="/rtc.js"></script>
 <script>
 const $ = selector => document.querySelector(selector)
+const fullHD = $('#fullHD')
+fullHD.checked = localStorage.getItem('fullHD') === 'true'
+fullHD.onchange = () => localStorage.setItem('fullHD', String(fullHD.checked))
 const statusText = text => $('#status').textContent = text
 const ws = new WebSocket('ws://' + location.host)
 let stream, peer, direct = false, paired = false
@@ -86,7 +89,7 @@ $('#cast').onclick = async () => {
       return statusText('Sélectionne un onglet Chrome avec le partage audio activé.')
     }
     track.onended = stop
-    peer = await shareTab(stream, ws, statusText, stop, $('#fullHD').checked)
+    peer = await shareTab(stream, ws, statusText, stop, fullHD.checked)
     $('#cast').textContent = 'Arrêter la diffusion'
     statusText('Démarrage de la lecture…')
   } catch (error) { fail(error) }
