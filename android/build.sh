@@ -17,6 +17,7 @@ fi
 unzip -tq "$archive"
 rm -f build/assets/extension/Chrome2Fire-*.zip
 cp "$archive" build/assets/extension/
+cp ../extension/icons/lips-128.png build/assets/lips.png
 if [[ ! -s build/rtc.aar ]]; then
     curl -fsSL https://repo.maven.apache.org/maven2/io/github/webrtc-sdk/android/150.7871.10/android-150.7871.10.aar -o build/rtc.aar
 fi
@@ -31,7 +32,7 @@ for artifact in org/nanohttpd/nanohttpd/2.3.1/nanohttpd-2.3.1.jar \
         curl -fsSL "https://repo.maven.apache.org/maven2/$artifact" -o "$jar"
     fi
 done
-javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java ExtensionDownload.java ReleaseAsset.java AppUpdater.java
+javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java ExtensionDownload.java ReleaseAsset.java AppUpdater.java PairingView.java
 "$tools/d8" --min-api 28 --lib "$platform" --output build build/*.jar build/classes/local/chrome2fire/*.class
 version="${CHROME2FIRE_VERSION:-$(node -p 'require("../extension/manifest.json").version')}"
 [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || exit 1

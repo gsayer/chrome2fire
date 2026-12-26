@@ -1,22 +1,47 @@
 <!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
-<style>
-body{background:#111416;color:white;font:15px system-ui;width:245px;padding:12px}
-button{display:block;width:100%;margin:8px 0;padding:12px;border:0;border-radius:8px;background:#ff9865;color:#21150e;font:inherit;font-weight:bold;cursor:pointer}
-#stop{background:#32383c;color:white}
-input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:9px;margin:6px 0;border-radius:6px;border:1px solid #5b6266;background:#22272a;color:white;font:inherit}
-summary{cursor:pointer;color:#bbb}
-</style>
-<button id="tab">Caster l’onglet</button>
-<label><input id="fullHD" type="checkbox"> 1080p (720p par défaut)</label>
-<button id="video">Caster la vidéo</button>
-<button id="stop">Arrêter</button>
-<details id="settings">
-<summary>Fire TV</summary>
-<label>Adresse de la télé<input id="address" placeholder="192.168.1.100" autocomplete="off"></label>
-<label>Code affiché sur la télé<input id="code" inputmode="numeric" maxlength="6" autocomplete="off"></label>
-</details>
-<p id="status" role="status"></p>
+<title>Chrome2Fire</title>
+<link rel="stylesheet" href="popup.css">
+<header>
+  <img src="icons/lips-48.png" width="32" height="32" alt="">
+  <strong>Chrome2Fire</strong>
+  <button id="settings" class="quiet" aria-expanded="false" aria-controls="device">Fire TV</button>
+</header>
+<nav aria-label="Sections">
+  <button id="castView" aria-pressed="true">Diffusion</button>
+  <button id="savedView" aria-pressed="false">Favoris <span id="count"></span></button>
+</nav>
+<main>
+  <section id="current">
+    <div class="page">
+      <div class="info"><strong id="title"></strong><small id="domain"></small></div>
+      <button id="bookmark" aria-label="Ajouter aux favoris" aria-pressed="false" title="Ajouter aux favoris">☆</button>
+    </div>
+    <div id="device" hidden>
+      <p>Ouvre Chrome2Fire sur la télé et recopie les informations affichées.</p>
+      <div class="fields">
+        <label>Adresse de la télé<input id="address" placeholder="192.168.1.100" autocomplete="off"></label>
+        <label>Code à 6 chiffres<input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"></label>
+      </div>
+    </div>
+    <div id="actions">
+      <button id="tab" class="primary">Caster l’onglet</button>
+      <button id="video" class="secondary">Caster la vidéo</button>
+      <div class="quality">
+        <label for="fullHD">Qualité de l’onglet</label>
+        <select id="fullHD"><option value="false">720p</option><option value="true">1080p</option></select>
+      </div>
+    </div>
+    <button id="stop" class="primary" hidden>Arrêter la diffusion</button>
+    <p id="status" role="status"></p>
+  </section>
+  <section id="saved" hidden>
+    <input id="search" type="search" placeholder="Rechercher un favori" aria-label="Rechercher un favori">
+    <ul id="list"></ul>
+    <p id="empty"></p>
+    <button id="undo" class="quiet" hidden>Annuler la suppression</button>
+  </section>
+</main>
 <script src="popup.js"></script>
 </html>

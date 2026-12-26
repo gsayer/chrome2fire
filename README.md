@@ -15,6 +15,10 @@ Pour les prochaines sessions, ouvre Chrome2Fire sur la télé et utilise l’ext
 
 Pour continuer à utiliser le Mac, ouvre l’extension depuis l’onglet vidéo et clique sur **Caster l’onglet**. Tu peux ensuite changer d’onglet ou d’application. La capture reste liée à l’onglet choisi tant qu’il reste ouvert. Pour contrôler la cadence ou arrêter la diffusion, rouvre l’extension depuis n’importe quel onglet. Si le lecteur se met en pause en arrière-plan, garde la vidéo dans une fenêtre Chrome séparée.
 
+## Favoris
+
+Ouvre l’extension depuis un site et clique sur ☆ à côté du titre. Dans **Favoris**, cherche par titre ou adresse, puis clique sur une page pour l’ouvrir dans un nouvel onglet. Le bouton × retire la page de la liste. Tu peux annuler cette suppression tant que le menu reste ouvert. Les favoris sont enregistrés localement dans le profil Chrome et restent disponibles quand la télé est éteinte.
+
 ## Mises à jour de l’extension
 
 La Fire Stick vérifie automatiquement la [dernière version stable publiée sur GitHub](https://github.com/gsayer/chrome2fire/releases/latest) au démarrage, toutes les 15 minutes tant que l’application est ouverte et lors des demandes de téléchargement sur le port 8790. Elle réutilise le résultat de la dernière vérification pendant une minute. Elle vérifie la taille et l’empreinte SHA-256 du ZIP avant de le conserver. En cas de panne réseau, elle sert la dernière copie vérifiée ou, à défaut, la version intégrée à l’APK.

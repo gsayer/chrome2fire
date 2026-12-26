@@ -1,10 +1,12 @@
 let stream, peer, ws
 let currentStatus = ''
+let casting = false
 function update(status) {
   currentStatus = status
-  chrome.runtime.sendMessage({status}).catch(() => {})
+  chrome.runtime.sendMessage({status, casting}).catch(() => {})
 }
 function stop() {
+  casting = false
   stream?.getTracks().forEach(track => track.stop())
   peer?.close()
   ws?.close()
@@ -27,6 +29,7 @@ async function start({streamId, url}) {
     stop()
     throw Error('Vérifie l’adresse affichée sur la télé.')
   }
+  casting = true
   ws = new WebSocket('ws://' + address + ':8789')
   let failure = 'Ouvre Chrome2Fire sur la télé et vérifie le Wi-Fi.'
   ws.onopen = () => ws.send('auth ' + credential)
@@ -51,14 +54,15 @@ async function start({streamId, url}) {
     } else if (data.startsWith('v=0')) {
       await acceptAnswer(peer, data)
     } else if (data === 'playing') update('Lecture sur la TV.')
-    else if (data === 'ended') update('Vidéo terminée.')
-    else if (data === 'unavailable') update('Vidéo inaccessible. Essaie le mode onglet.')
-    else if (data === 'failed' || data === 'lost') ws.close()
+    else if (data === 'ended' || data === 'unavailable') {
+      failure = data === 'ended' ? 'Vidéo terminée.' : 'Vidéo inaccessible. Essaie le mode onglet.'
+      ws.close()
+    } else if (data === 'failed' || data === 'lost') ws.close()
   }
 }
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.target === 'status') {
-    respond({status:currentStatus})
+    respond({status:currentStatus, casting})
     return
   }
   if (message.target !== 'offscreen') return

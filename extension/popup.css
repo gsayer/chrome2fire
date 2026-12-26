@@ -1,0 +1,63 @@
+:root {
+  color-scheme: dark;
+  --bg: #19171c;
+  --text: #fff8f6;
+  --dim: #c4bdc8;
+  --line: #39343e;
+  --pink: #ff91ac;
+  --ink: #351321;
+  font: 14px/1.4 -apple-system, system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; width: 362px; color: var(--text); background: var(--bg) }
+header, nav, .page, .quality, .fields, li { display: flex; align-items: center }
+header { padding: 14px 18px 10px; gap: 10px; font-size: 17px; letter-spacing: -.4px }
+header strong { flex: 1 }
+button, input, select {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  min-height: 36px;
+}
+button, select { cursor: pointer; font-weight: 600 }
+button:hover { background: #37313c }
+button:disabled { opacity: .48; cursor: default }
+:focus-visible { outline: 2px solid #ffbad0; outline-offset: 3px }
+.quiet { color: var(--dim); font-size: 13px; padding: 0 10px }
+.quiet[aria-expanded=true] { color: var(--pink); background: #35252e }
+nav { padding: 0 18px; border-bottom: 1px solid var(--line); gap: 22px }
+nav button { padding: 8px 0 10px; color: var(--dim); border-radius: 0; border-bottom: 2px solid transparent }
+nav button:hover { color: white; background: transparent }
+nav button[aria-pressed=true] { color: var(--pink); border-color: var(--pink) }
+#count { font-size: 12px; margin-left: 3px }
+main { padding: 16px 18px 18px }
+.page { gap: 10px; margin-bottom: 18px }
+.info { min-width: 0; flex: 1; text-align: left }
+.info strong, small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.info strong { font-weight: 600 }
+small { color: var(--dim); margin-top: 3px; font-size: 12px }
+#bookmark { width: 42px; height: 42px; font-size: 27px; color: var(--pink); line-height: 1 }
+#bookmark[aria-pressed=true] { background: #3c2532 }
+.primary, .secondary { width: 100%; min-height: 44px; margin-bottom: 9px }
+.primary { background: var(--pink); color: var(--ink) }
+.primary:hover { background: #ffaec2 }
+.secondary { background: #302c35; color: var(--text) }
+.quality { justify-content: space-between; margin-top: 6px; color: var(--dim); font-size: 13px }
+select, input { padding: 8px 10px; color: var(--text); border: 1px solid #514a57; background: #242128 }
+select { padding-right: 6px }
+input { width: 100%; font-size: 14px }
+.fields { gap: 10px; margin: 12px 0 16px; align-items: flex-start }
+.fields label { font-size: 12px; color: var(--dim); flex: 1; min-width: 0 }
+.fields input { margin-top: 6px }
+.fields label:first-child { flex: 1.25 }
+p { color: var(--dim); font-size: 13px; margin: 0 }
+#status:not(:empty) { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 13px }
+#empty:not(:empty) { padding: 24px 8px; text-align: center }
+ul { padding: 0; margin: 6px 0 0; max-height: 310px; overflow-y: auto }
+li { gap: 5px; border-bottom: 1px solid var(--line) }
+li button { padding: 10px 6px }
+li .remove { flex: 0 0 34px; font-size: 20px; font-weight: 400; color: var(--dim) }
+#undo { color: var(--pink); margin-top: 8px }

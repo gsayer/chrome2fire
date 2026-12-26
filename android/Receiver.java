@@ -23,6 +23,7 @@ public final class Receiver extends Activity {
     private MediaPlayer player;
     private SurfaceView movie;
     private TextView status;
+    private PairingView pairing;
     private Socket connection;
     private LocalServer local;
     private ExtensionDownload download;
@@ -52,6 +53,9 @@ public final class Receiver extends Activity {
         status.setTextSize(26);
         status.setGravity(Gravity.CENTER);
         root.addView(status);
+        pairing = new PairingView(this);
+        pairing.setVisibility(View.GONE);
+        root.addView(pairing);
         updater = new AppUpdater(this, root);
         setContentView(root);
         connect();
@@ -109,6 +113,7 @@ public final class Receiver extends Activity {
 
     private void connect() {
         updater.setIdle(false);
+        pairing.setVisibility(View.GONE);
         disconnect();
         String host = getIntent().getStringExtra("host");
         String token = getIntent().getStringExtra("token");
@@ -191,10 +196,8 @@ public final class Receiver extends Activity {
             if (local != server) return;
             stop();
             updater.setIdle(true);
-            String install = download == null ? "" :
-                "\n\nInstaller l’extension sur un autre Mac\nhttp://" + address + ":8790";
-            status.setText("Chrome2Fire\n\nOuvre l’extension Chrome2Fire\n" +
-                "Adresse de la télé   " + address + "\nCode de connexion   " + code + install);
+            status.setText("");
+            pairing.show(address, code, download != null);
         });
     }
 
@@ -202,6 +205,7 @@ public final class Receiver extends Activity {
         runOnUiThread(() -> {
             if (local == server) {
                 updater.setIdle(false);
+                pairing.setVisibility(View.GONE);
                 stop();
             }
         });
@@ -209,7 +213,10 @@ public final class Receiver extends Activity {
 
     void failed(LocalServer server) {
         runOnUiThread(() -> {
-            if (local == server) status.setText("Rouvre Chrome2Fire sur la télé.");
+            if (local == server) {
+                pairing.setVisibility(View.GONE);
+                status.setText("Rouvre Chrome2Fire sur la télé.");
+            }
         });
     }
 
