@@ -6,23 +6,33 @@ export PATH="$JAVA_HOME/bin:$PATH"
 sdk="$HOME/Library/Android/sdk"
 tools="$sdk/build-tools/35.0.0"
 platform="$sdk/platforms/android-28/android.jar"
-mkdir -p build/classes
+mkdir -p build/classes build/assets/extension
+if [[ $# -eq 0 ]]; then
+    bash ../scripts/package-extension.sh
+    archive="../dist/Chrome2Fire-$(node -p 'require("../extension/manifest.json").version').zip"
+else
+    archive="$1"
+fi
+unzip -tq "$archive"
+rm -f build/assets/extension/Chrome2Fire-*.zip
+cp "$archive" build/assets/extension/
 if [[ ! -s build/rtc.aar ]]; then
     curl -fsSL https://repo.maven.apache.org/maven2/io/github/webrtc-sdk/android/150.7871.10/android-150.7871.10.aar -o build/rtc.aar
 fi
 unzip -oq build/rtc.aar classes.jar 'jni/armeabi-v7a/*' -d build
 mkdir -p build/lib
 cp -R build/jni/armeabi-v7a build/lib/
-for artifact in org/java-websocket/Java-WebSocket/1.6.0/Java-WebSocket-1.6.0.jar \
+for artifact in org/nanohttpd/nanohttpd/2.3.1/nanohttpd-2.3.1.jar \
+    org/java-websocket/Java-WebSocket/1.6.0/Java-WebSocket-1.6.0.jar \
     org/slf4j/slf4j-api/2.0.13/slf4j-api-2.0.13.jar org/slf4j/slf4j-nop/2.0.13/slf4j-nop-2.0.13.jar; do
     jar="build/${artifact##*/}"
     if [[ ! -s "$jar" ]]; then
         curl -fsSL "https://repo.maven.apache.org/maven2/$artifact" -o "$jar"
     fi
 done
-javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java
+javac --release 8 -cp "$platform:build/*" -d build/classes Receiver.java LocalServer.java ExtensionDownload.java
 "$tools/d8" --min-api 28 --lib "$platform" --output build build/*.jar build/classes/local/chrome2fire/*.class
-"$tools/aapt" package -f -M AndroidManifest.xml -I "$platform" -F build/unsigned.apk
+"$tools/aapt" package -f -A build/assets -M AndroidManifest.xml -I "$platform" -F build/unsigned.apk
 (cd build && zip -q unsigned.apk classes.dex lib/armeabi-v7a/*.so)
 "$tools/zipalign" -f 4 build/unsigned.apk build/aligned.apk
 "$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out build/Chrome2Fire.apk build/aligned.apk

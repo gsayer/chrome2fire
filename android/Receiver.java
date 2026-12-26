@@ -25,6 +25,7 @@ public final class Receiver extends Activity {
     private TextView status;
     private Socket connection;
     private LocalServer local;
+    private ExtensionDownload download;
     private String address;
     private static final String TAG = "Chrome2Fire";
 
@@ -70,6 +71,10 @@ public final class Receiver extends Activity {
     }
 
     private void disconnect() {
+        if (download != null) {
+            download.stop();
+            download = null;
+        }
         if (local != null) {
             LocalServer old = local;
             local = null;
@@ -110,6 +115,13 @@ public final class Receiver extends Activity {
                     for (InetAddress ip : Collections.list(network.getInetAddresses())) {
                         if (ip instanceof Inet4Address && ip.isSiteLocalAddress()) {
                             address = ip.getHostAddress();
+                            try {
+                                download = new ExtensionDownload(address, getAssets());
+                                download.start();
+                            } catch (IOException error) {
+                                download = null;
+                                Log.e(TAG, "Téléchargement", error);
+                            }
                             local = new LocalServer(this, address);
                             local.start();
                             return;
@@ -173,8 +185,10 @@ public final class Receiver extends Activity {
         runOnUiThread(() -> {
             if (local != server) return;
             stop();
+            String install = download == null ? "" :
+                "\n\nInstaller l’extension sur un autre Mac\nhttp://" + address + ":8790";
             status.setText("Chrome2Fire\n\nOuvre l’extension Chrome2Fire\n" +
-                "Adresse de la télé   " + address + "\nCode de connexion   " + code);
+                "Adresse de la télé   " + address + "\nCode de connexion   " + code + install);
         });
     }
 

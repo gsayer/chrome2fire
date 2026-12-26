@@ -4,7 +4,7 @@
 
 L’extension Chrome se connecte directement à l’application Android de la Fire Stick à partir de la version 1.1.0. Les deux appareils doivent être sur le même Wi-Fi privé.
 
-1. Télécharge le ZIP de la [dernière version](https://github.com/gsayer/chrome2fire/releases/latest) et décompresse-le.
+1. Ouvre Chrome2Fire sur la télé, puis saisis l’adresse de téléchargement affichée sur la télé dans Chrome. Décompresse le ZIP. Tu peux aussi télécharger la [dernière version sur GitHub](https://github.com/gsayer/chrome2fire/releases/latest).
 2. Dans `chrome://extensions`, active le mode développeur, clique sur **Charger l’extension non empaquetée** et choisis le dossier `extension`. Garde ce dossier au même endroit.
 3. Ouvre Chrome2Fire sur la télé. Sur le Mac, ouvre l’extension 🫦 depuis l’onglet vidéo et saisis l’adresse et le code affichés sur la télé. Clique sur **Caster l’onglet**. L’association et la préférence 1080p sont mémorisées dans le profil Chrome.
 
@@ -16,6 +16,8 @@ Pour les prochaines sessions, ouvre Chrome2Fire sur la télé et utilise l’ext
 Pour continuer à utiliser le Mac, ouvre l’extension depuis l’onglet vidéo et clique sur **Caster l’onglet**. Tu peux ensuite changer d’onglet ou d’application. La capture reste liée à l’onglet choisi tant qu’il reste ouvert. Pour contrôler la cadence ou arrêter la diffusion, rouvre l’extension depuis n’importe quel onglet. Si le lecteur se met en pause en arrière-plan, garde la vidéo dans une fenêtre Chrome séparée.
 
 ## Mises à jour de l’extension
+
+La Fire Stick distribue sur le port 8790 la version incluse dans l’application Android. Après publication d’une nouvelle version, lance `bash scripts/update-fire-extension.sh` sur le Mac de développement avec GitHub CLI connecté, ADB autorisé et le fichier `.env` configuré. Le script télécharge le dernier ZIP publié, vérifie son empreinte SHA-256, puis réinstalle et ouvre l’application sur la clé. Cette opération interrompt une diffusion en cours. Les identifiants GitHub restent sur le Mac.
 
 Télécharge la nouvelle archive, remplace le contenu du dossier `extension` au même emplacement et clique sur **Actualiser** sur la carte Chrome2Fire dans `chrome://extensions`. Le profil Chrome conserve tes réglages. Sur un Mac personnel, la distribution automatique passe par le Chrome Web Store.
 
