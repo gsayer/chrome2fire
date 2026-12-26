@@ -9,6 +9,8 @@ Sur ce Mac, lance Chrome2Fire.command. Le lanceur ouvre Chrome et démarre l’a
 
 Dans chrome://extensions, active le mode développeur puis choisis Charger l’extension non empaquetée et sélectionne le dossier extension. L’icône Chrome2Fire et le menu contextuel du lecteur proposent les deux modes. Les boutons Google Cast des sites utilisent un autre protocole.
 
+Pour continuer à utiliser le Mac, ouvre l’extension depuis l’onglet vidéo et clique sur **Caster l’onglet**. Tu peux ensuite changer d’onglet ou d’application. La capture reste liée à l’onglet choisi tant qu’il reste ouvert. Pour contrôler la cadence ou arrêter la diffusion, rouvre l’extension depuis n’importe quel onglet. Si le lecteur se met en pause en arrière-plan, garde la vidéo dans une fenêtre Chrome séparée.
+
 ## Installation et dépannage
 
 Sur macOS, installe Node.js 22 ou plus récent et les outils Android SDK Platform-Tools. Lance `npm ci`, puis copie `.env.example` dans `.env` et indique l’adresse IP de ta Fire Stick avec le port 5555 dans `FIRE_TV_ADDRESS`.

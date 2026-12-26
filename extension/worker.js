@@ -24,7 +24,7 @@ async function cast(action, tabId, url, fullHD = false) {
     url:'offscreen.html', reasons:['USER_MEDIA','WEB_RTC'],
     justification:'Diffuser l’onglet sélectionné vers la Fire TV.'
   })
-  const streamId = action === 'tab' ? await chrome.tabCapture.getMediaStreamId({targetTabId}) : null
+  const streamId = action === 'tab' ? await chrome.tabCapture.getMediaStreamId({targetTabId: tabId}) : null
   return chrome.runtime.sendMessage({target:'offscreen', streamId, url, fullHD})
 }
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
