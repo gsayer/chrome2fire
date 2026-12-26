@@ -16,6 +16,15 @@ L’icône 🫦 affiche **…** pendant la connexion, **✓** pendant la lecture
 
 Après la première diffusion avec la version 1.3.0, un service Android reste actif sur la clé et redémarre avec elle. Il écoute sur le port TCP 8791 et vérifie la clé d’association avant d’ouvrir Chrome2Fire. Si Fire OS arrête le service, ouvre l’app une fois sur la télé pour le relancer. Si l’adresse de la clé change, ouvre **Fire TV** dans le menu de l’extension et saisis la nouvelle adresse et le code.
 
+## Réglages de diffusion
+
+Avec l’extension et l’app 1.4.0, ouvre **🫦 → Réglages**. Chrome mémorise chaque choix pour les prochaines diffusions. Le plein écran automatique est désactivé par défaut. Les trois autres options sont activées.
+
+- **Plein écran automatique** cadre la vidéo sur la télé et conserve la page complète sur le Mac. La capture reste celle de l’onglet entier. Si le lecteur sort du cadre ou devient inaccessible, la télé revient à l’onglet complet.
+- **Télécommande Fire TV** permet de mettre en pause ou reprendre, de reculer ou avancer de 10 secondes avec les flèches et de changer le cadrage avec **OK**. Ces commandes ciblent le lecteur de l’onglet partagé, même en arrière-plan. Le cadrage et les commandes nécessitent une vidéo HTML accessible à Chrome dans la page ou une iframe de même origine. Certains lecteurs intégrés et directs limitent les commandes.
+- **Qualité adaptative** abaisse par paliers le plafond de résolution jusqu’à 540p en cas de congestion persistante ou de surcharge de l’encodeur. Elle remonte après stabilisation, jusqu’au 720p ou 1080p choisi dans **Diffusion**.
+- **Réveil automatique** demande à la Fire Stick associée de sortir de veille au lancement. Le service doit rester joignable sur le réseau local.
+
 - **Caster l’onglet** partage l’image et le son via WebRTC. Sélectionne l’onglet vidéo et active le partage audio. Le profil par défaut vise 720p à 30 images/s. Choisis 1080p avant de démarrer pour privilégier la netteté. La résolution et la cadence réellement envoyées s’affichent pendant la lecture. Si la cadence chute, remets l’onglet vidéo au premier plan. Les contenus protégés peuvent apparaître en noir.
 
 Pour continuer à utiliser le Mac, ouvre l’extension depuis l’onglet vidéo et clique sur **Caster l’onglet**. Tu peux ensuite changer d’onglet ou d’application. La capture reste liée à l’onglet choisi tant qu’il reste ouvert. Pour contrôler la cadence ou arrêter la diffusion, rouvre l’extension depuis n’importe quel onglet. Si le lecteur se met en pause en arrière-plan, garde la vidéo dans une fenêtre Chrome séparée.

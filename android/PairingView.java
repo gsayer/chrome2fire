@@ -41,8 +41,11 @@ final class PairingView extends LinearLayout {
         LinearLayout intro = column();
         content.addView(intro, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         text(intro, "Prête à diffuser", 36, LIGHT, true);
-        TextView help = text(intro, "Dans Chrome, ouvre Chrome2Fire\net choisis « Caster l’onglet ».", 19, MUTED, false);
+        TextView help = text(intro, "Dans Chrome, ouvre l’extension\net choisis « Caster l’onglet ».", 19, MUTED, false);
         help.setPadding(0, dp(10), 0, 0);
+        TextView shortcut = text(intro, "Cmd + Maj + Y", 23, PINK, true);
+        shortcut.setPadding(0, dp(20), 0, 0);
+        text(intro, "Démarrer ou arrêter sur Mac", 16, MUTED, false);
         LinearLayout details = column();
         details.setPadding(dp(30), dp(24), dp(30), dp(24));
         GradientDrawable background = new GradientDrawable();

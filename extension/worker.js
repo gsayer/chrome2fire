@@ -25,7 +25,7 @@ async function cast(action, tabId) {
     justification:'Diffuser l’onglet sélectionné vers la Fire TV.'
   })
   const streamId = await chrome.tabCapture.getMediaStreamId({targetTabId: tabId})
-  const result = await chrome.runtime.sendMessage({target:'offscreen', streamId})
+  const result = await chrome.runtime.sendMessage({target:'offscreen', streamId, tabId})
   if (result?.error) throw Error(result.error)
   return result
 }
@@ -41,6 +41,12 @@ function requestCast(action, tabId) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.url === chrome.runtime.getURL('offscreen.html') && message.target === 'player') {
+    chrome.scripting.executeScript({
+      target:{tabId:message.tabId}, func:controlPlayer, args:[message.command]
+    }).then(([frame]) => respond(frame?.result), () => respond(null))
+    return true
+  }
   if (sender.url === chrome.runtime.getURL('offscreen.html') && message.status) {
     let text = ''
     if (message.casting) text = message.connected ? '✓' : '…'
@@ -52,6 +58,42 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   requestCast(message.action, message.tabId).then(respond)
   return true
 })
+
+// Runs in the captured tab's isolated world. Only normalized geometry leaves the page.
+async function controlPlayer(command) {
+  let best
+  function visit(root, offsetX, offsetY) {
+    for (const element of root.querySelectorAll('video, iframe')) {
+      const box = element.getBoundingClientRect()
+      if (box.width < 80 || box.height < 45 || getComputedStyle(element).visibility === 'hidden') continue
+      const x = box.x + offsetX
+      const y = box.y + offsetY
+      if (element.localName === 'iframe') {
+        if (element.contentDocument) visit(element.contentDocument, x + element.clientLeft, y + element.clientTop)
+        continue
+      }
+      if (!element.videoWidth || element.ended) continue
+      const area = box.width * box.height
+      const playing = !element.paused
+      if (!best || (playing && !best.playing) || (playing === best.playing && area > best.area)) {
+        best = {element, playing, area, x, y, width:box.width, height:box.height}
+      }
+    }
+  }
+  visit(document, 0, 0)
+  if (!best) return null
+  const {element:video, x, y, width, height} = best
+  if (command === 'pause' || (command === 'toggle' && !video.paused)) video.pause()
+  else if (command === 'play' || command === 'toggle') await video.play()
+  else if (command === 'forward' || command === 'back') {
+    if (!video.seekable.length) return null
+    const time = video.currentTime + (command === 'forward' ? 10 : -10)
+    video.currentTime = Math.max(video.seekable.start(0), Math.min(time, video.seekable.end(video.seekable.length - 1)))
+  }
+  if (x < -1 || y < -1 || x + width > innerWidth + 1 || y + height > innerHeight + 1) return {}
+  return {rect:[x / innerWidth, y / innerHeight, width / innerWidth, height / innerHeight,
+    innerWidth / innerHeight].map(value => Math.round(Math.max(0, value) * 10000))}
+}
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === 'toggle-cast') requestCast('toggle', tab?.id)

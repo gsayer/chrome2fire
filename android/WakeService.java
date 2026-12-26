@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.util.Log;
 import java.net.InetSocketAddress;
 import org.java_websocket.WebSocket;
@@ -31,6 +32,21 @@ public final class WakeService extends Service {
 
     static void start(Context context) {
         context.startForegroundService(new Intent(context, WakeService.class));
+    }
+
+    static boolean awake(Context context) {
+        return context.getSystemService(PowerManager.class).isInteractive();
+    }
+
+    @SuppressWarnings("deprecation") // Fire OS 7 can keep an already-created Activity asleep.
+    static void launch(Context context) {
+        if (!awake(context)) {
+            PowerManager power = context.getSystemService(PowerManager.class);
+            power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "Chrome2Fire:Cast").acquire(5000);
+        }
+        context.startActivity(new Intent(context, Receiver.class)
+            .putExtra("wake", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     @Override public void onCreate() {
@@ -76,13 +92,17 @@ public final class WakeService extends Service {
 
         @Override public void onMessage(WebSocket socket, String message) {
             String key = getSharedPreferences("pairing", 0).getString("key", null);
-            if (key == null || !message.equals("launch " + key) || !isPaired(WakeService.this)) {
+            boolean wake = message.equals("launch " + key);
+            if (key == null || (!wake && !message.equals("awake-only " + key)) || !isPaired(WakeService.this)) {
                 socket.close(1008);
                 return;
             }
+            if (!wake && !awake(WakeService.this)) {
+                socket.close(1000, "sleeping");
+                return;
+            }
             socket.close(1000);
-            startActivity(new Intent(WakeService.this, Receiver.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            launch(WakeService.this);
         }
 
         @Override public void onStart() {}

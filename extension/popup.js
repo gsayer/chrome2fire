@@ -23,7 +23,7 @@ function showDevice(open) {
 address.value = localStorage.getItem('address') || ''
 showDevice(!localStorage.getItem('key'))
 $('settings').onclick = () => {
-  selectView(false)
+  selectView('current')
   showDevice($('device').hidden)
 }
 address.onchange = () => {
@@ -33,15 +33,27 @@ address.onchange = () => {
 fullHD.value = String(localStorage.getItem('fullHD') === 'true')
 fullHD.onchange = () => localStorage.setItem('fullHD', fullHD.value)
 
-function selectView(saved) {
-  $('castView').setAttribute('aria-pressed', String(!saved))
-  $('savedView').setAttribute('aria-pressed', String(saved))
-  $('current').hidden = saved
-  $('saved').hidden = !saved
-  if (saved) renderFavorites()
+chrome.commands.getAll().then(commands => {
+  const command = commands.find(item => item.name === 'toggle-cast')
+  $('shortcut').textContent = command?.shortcut || 'Non attribué'
+})
+for (const id of ['fullscreen', 'remote', 'adaptive', 'wake']) {
+  const control = $(id)
+  control.checked = (localStorage.getItem(id) ?? String(id !== 'fullscreen')) === 'true'
+  control.onchange = () => localStorage.setItem(id, control.checked)
 }
-$('castView').onclick = () => selectView(false)
-$('savedView').onclick = () => selectView(true)
+
+const views = {current:'castView', saved:'savedView', options:'optionsView'}
+function selectView(selected) {
+  for (const [view, button] of Object.entries(views)) {
+    $(button).setAttribute('aria-pressed', String(view === selected))
+    $(view).hidden = view !== selected
+  }
+  if (selected === 'saved') renderFavorites()
+}
+for (const [view, button] of Object.entries(views)) {
+  $(button).onclick = () => selectView(view)
+}
 
 function renderFavorites() {
   const selected = favorites.some(item => item.url === current?.url)

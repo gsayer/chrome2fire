@@ -11,6 +11,7 @@
 <nav aria-label="Sections">
   <button id="castView" aria-pressed="true">Diffusion</button>
   <button id="savedView" aria-pressed="false">Favoris <span id="count"></span></button>
+  <button id="optionsView" aria-pressed="false">Réglages</button>
 </nav>
 <main>
   <section id="current">
@@ -33,7 +34,15 @@
       </div>
     </div>
     <button id="stop" class="primary" hidden>Arrêter la diffusion</button>
+    <div class="shortcut">Démarrer ou arrêter <kbd id="shortcut"></kbd></div>
     <p id="status" role="status"></p>
+  </section>
+  <section id="options" hidden>
+    <label class="option"><span>Plein écran automatique<small>Cadrer le lecteur sur la télé uniquement</small></span><input type="checkbox" id="fullscreen"></label>
+    <label class="option"><span>Télécommande Fire TV<small>Lecture, pause, ±10 s et plein écran avec OK</small></span><input type="checkbox" id="remote"></label>
+    <label class="option"><span>Qualité adaptative<small>Réduire la résolution si le réseau ralentit</small></span><input type="checkbox" id="adaptive"></label>
+    <label class="option"><span>Réveil automatique<small>Sortir la Fire Stick de veille au lancement</small></span><input type="checkbox" id="wake"></label>
+    <p>Les changements s’appliquent à la prochaine diffusion.</p>
   </section>
   <section id="saved" hidden>
     <input id="search" type="search" placeholder="Rechercher un favori" aria-label="Rechercher un favori">
