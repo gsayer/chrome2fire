@@ -21,6 +21,7 @@ import java.io.OutputStream;
 import java.util.Arrays;
 import org.json.JSONObject;
 
+@SuppressWarnings("deprecation") // Fire OS 7 returns null SigningInfo for an APK archive.
 final class AppUpdater extends BroadcastReceiver {
     private static final String TAG = "Chrome2Fire";
     private static final String RESULT = "local.chrome2fire.INSTALL_RESULT";
@@ -36,11 +37,16 @@ final class AppUpdater extends BroadcastReceiver {
         this.activity = activity;
         packages = activity.getPackageManager();
         try {
-            installed = packages.getPackageInfo(activity.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+            installed = packages.getPackageInfo(activity.getPackageName(), PackageManager.GET_SIGNATURES);
         } catch (PackageManager.NameNotFoundException e) {
             throw new IllegalStateException(e);
         }
         button = new Button(activity);
+        button.setFocusableInTouchMode(true);
+        button.setOnFocusChangeListener((view, focused) -> {
+            button.setBackgroundColor(focused ? 0xffff9865 : 0xff404040);
+            button.setTextColor(focused ? 0xff231b15 : 0xffffffff);
+        });
         button.setVisibility(View.GONE);
         button.setOnClickListener(v -> install());
         FrameLayout.LayoutParams layout = new FrameLayout.LayoutParams(
@@ -73,10 +79,11 @@ final class AppUpdater extends BroadcastReceiver {
                     stream.write(bytes);
                 }
             }
-            PackageInfo candidate = packages.getPackageArchiveInfo(file.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);
+            PackageInfo candidate = packages.getPackageArchiveInfo(file.getPath(), PackageManager.GET_SIGNATURES);
             if (candidate == null || !installed.packageName.equals(candidate.packageName)
                 || candidate.getLongVersionCode() != version
-                || !Arrays.equals(installed.signingInfo.getApkContentsSigners(), candidate.signingInfo.getApkContentsSigners())) {
+                || installed.signatures == null || installed.signatures.length == 0
+                || !Arrays.equals(installed.signatures, candidate.signatures)) {
                 throw new IOException("APK incompatible");
             }
             Log.i(TAG, "Mise à jour vérifiée " + candidate.versionName);
